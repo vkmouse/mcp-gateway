@@ -14,7 +14,7 @@ describe('POST /api/initdb', () => {
 
     expect(res.status).toBe(200)
     expect(await res.json()).toEqual({ message: 'Database initialized successfully' })
-    expect(await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table'").first('n')).toBe(8)
+    expect(await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table'").first('n')).toBe(7)
   })
 
   it('資料庫已初始化：重新初始化會清空所有資料', async () => {

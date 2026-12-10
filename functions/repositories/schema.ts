@@ -87,22 +87,6 @@ function dropOauthRefreshTokens(db: D1Database): D1PreparedStatement {
   return db.prepare('DROP TABLE IF EXISTS oauth_refresh_tokens')
 }
 
-/** 核准頁的鎖定計數（全域只有一列） */
-function createAdminThrottle(db: D1Database): D1PreparedStatement[] {
-  return [
-    db.prepare(`CREATE TABLE IF NOT EXISTS admin_throttle (
-      id           INTEGER PRIMARY KEY CHECK (id = 1),
-      fails        INTEGER NOT NULL DEFAULT 0,
-      locked_until INTEGER NOT NULL DEFAULT 0
-    )`),
-    db.prepare(`INSERT INTO admin_throttle (id, fails, locked_until) VALUES (1, 0, 0)`),
-  ]
-}
-
-function dropAdminThrottle(db: D1Database): D1PreparedStatement {
-  return db.prepare('DROP TABLE IF EXISTS admin_throttle')
-}
-
 /** 後端清單：name 同時是命名空間前綴；token 以 AES-GCM 加密後存放 */
 function createBackends(db: D1Database): D1PreparedStatement[] {
   return [
@@ -144,7 +128,6 @@ export async function resetDatabase(db: D1Database): Promise<void> {
     dropOauthCodes(db),
     dropOauthAccessTokens(db),
     dropOauthRefreshTokens(db),
-    dropAdminThrottle(db),
     dropToolCache(db),
     dropBackends(db),
     ...createOauthClients(db),
@@ -152,7 +135,6 @@ export async function resetDatabase(db: D1Database): Promise<void> {
     ...createOauthCodes(db),
     ...createOauthAccessTokens(db),
     ...createOauthRefreshTokens(db),
-    ...createAdminThrottle(db),
     ...createBackends(db),
     ...createToolCache(db),
   ])

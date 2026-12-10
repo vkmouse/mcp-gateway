@@ -58,7 +58,6 @@ describe('fakeD1（測試用的假 D1）', () => {
       .prepare("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name")
       .all<{ name: string }>()
     expect(results.map((r) => r.name)).toEqual([
-      'admin_throttle',
       'backends',
       'oauth_access_tokens',
       'oauth_clients',

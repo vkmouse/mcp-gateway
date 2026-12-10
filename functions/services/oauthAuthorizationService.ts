@@ -94,17 +94,13 @@ export async function decide(
   if (!(await oauthPendingRepository.existsActiveOAuthPending(db, requestId, t))) return { kind: 'gone' }
 
   // 一次性消耗：同時有多個請求時只會有一個拿到資料
-  const consume = () => oauthPendingRepository.consumeOAuthPending(db, requestId)
+  const p = await oauthPendingRepository.consumeOAuthPending(db, requestId)
+  if (!p) return { kind: 'gone' }
 
   if (!approve) {
-    const p = await consume()
-    if (!p) return { kind: 'gone' }
     console.log('[oauth] 已拒絕授權')
     return { kind: 'denied', redirectUri: p.redirect_uri, state: p.state ?? undefined }
   }
-
-  const p = await consume()
-  if (!p) return { kind: 'gone' }
 
   await oauthCodeRepository.deleteExpiredOAuthCodes(db, t)
   if ((await oauthCodeRepository.countOAuthCodes(db)) >= MAX_CODES) return { kind: 'gone' }

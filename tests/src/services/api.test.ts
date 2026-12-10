@@ -112,7 +112,7 @@ describe('access token 過期（401）', () => {
 describe('Access Service Token', () => {
   afterEach(() => localStorage.clear())
 
-  it('有存憑證：每次 /api/* 呼叫都帶 CF-Access header，並送出 cookie', async () => {
+  it('管理 API 只送 cookie，不帶 Client Secret', async () => {
     localStorage.setItem('CF_ACCESS_CLIENT_ID', 'id')
     localStorage.setItem('CF_ACCESS_CLIENT_SECRET', 'secret')
     const fetchMock = stubFetch(() => json(PENDING))
@@ -120,13 +120,7 @@ describe('Access Service Token', () => {
 
     const init = fetchMock.mock.calls[0]![1]!
     expect(init.credentials).toBe('include')
-    expect(init.headers).toEqual({ 'CF-Access-Client-Id': 'id', 'CF-Access-Client-Secret': 'secret' })
-  })
-
-  it('沒存憑證：照樣送出請求，不帶 CF-Access header', async () => {
-    const fetchMock = stubFetch(() => json(PENDING))
-    await fetchPending('r')
-    expect(fetchMock.mock.calls[0]![1]!.headers).toEqual({})
+    expect(init.headers).toBeUndefined()
   })
 })
 

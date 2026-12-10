@@ -1,4 +1,4 @@
-/** Cloudflare Access（Service Token）的前端登入流程，沿用 JaNote。 */
+/** Cloudflare Access（Service Token）的前端登入流程。 */
 const CLIENT_ID_KEY = 'CF_ACCESS_CLIENT_ID'
 const CLIENT_SECRET_KEY = 'CF_ACCESS_CLIENT_SECRET'
 
@@ -16,12 +16,6 @@ export function getStoredCredentials(): AccessCredentials | null {
 export function storeCredentials({ clientId, clientSecret }: AccessCredentials): void {
   localStorage.setItem(CLIENT_ID_KEY, clientId)
   localStorage.setItem(CLIENT_SECRET_KEY, clientSecret)
-}
-
-/** 有存憑證就回傳 Access header，沒有就回傳空物件（請求照送，由 Access/middleware 擋下）。 */
-export function getAccessHeaders(): Record<string, string> {
-  const creds = getStoredCredentials()
-  return creds ? { 'CF-Access-Client-Id': creds.clientId, 'CF-Access-Client-Secret': creds.clientSecret } : {}
 }
 
 async function callAuth(path: string, method: string, creds: AccessCredentials | null): Promise<boolean> {

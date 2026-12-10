@@ -1,4 +1,4 @@
-// 數值沿用 mcp-hub（Rust）現行的設定。時間單位是秒。
+// 時間單位是秒。
 export const CODE_TTL = 600
 export const ACCESS_TTL = 3600
 export const REFRESH_IDLE = 30 * 86400
@@ -10,8 +10,6 @@ export const PENDING_TTL = 600
 export const MAX_CLIENTS = 100
 export const MAX_PENDING = 200
 export const MAX_CODES = 200
-export const MAX_FAILS = 5
-export const LOCK_SECS = 300
 
 /** 請求內容的長度上限。 */
 export const MAX_REDIRECT_URIS = 5
@@ -37,5 +35,5 @@ export const now = (): number => Math.floor(Date.now() / 1000)
 
 /** 後端設定的長度上限。 */
 export const MAX_BACKEND_URL_LENGTH = 2048
-/** 後端 token 長度上限；沿用 MAX_TOKEN_LENGTH 的量級。 */
+/** 後端 token 長度上限。 */
 export const MAX_BACKEND_TOKEN_LENGTH = 512

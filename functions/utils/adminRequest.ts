@@ -3,7 +3,7 @@ import { getIssuer } from './config'
 import { jsonResponse, readJsonBody, sameOriginOk } from './http'
 
 /**
- * 管理 API 收 JSON body 的共同檢查（沿用核准頁的做法）：只收同源、Content-Type 為 JSON、
+ * 管理 API 收 JSON body 的共同檢查：只收同源、Content-Type 為 JSON、
  * 大小在上限內且解析得出來的請求，避免別的網站借 cookie 偷偷送出。
  */
 export async function readAdminJson(

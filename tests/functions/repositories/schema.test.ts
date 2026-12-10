@@ -17,9 +17,8 @@ describe('resetDatabase', () => {
     db = await createTestDb()
   })
 
-  it('建出全部 8 張資料表', async () => {
+  it('建出全部 7 張資料表', async () => {
     expect(await names(db, 'table')).toEqual([
-      'admin_throttle',
       'backends',
       'oauth_access_tokens',
       'oauth_clients',
@@ -34,34 +33,22 @@ describe('resetDatabase', () => {
     expect(await names(db, 'index')).toEqual(['idx_oauth_access_tokens_family', 'idx_oauth_refresh_tokens_family'])
   })
 
-  it('admin_throttle 預先放好唯一的一列（fails = 0、locked_until = 0）', async () => {
-    expect(await db.prepare('SELECT * FROM admin_throttle').all()).toMatchObject({
-      results: [{ id: 1, fails: 0, locked_until: 0 }],
-    })
-  })
-
   it('可以在空的資料庫上執行（第一次初始化）', async () => {
     const empty = createFakeD1()
     await resetDatabase(empty)
-    expect(await names(empty, 'table')).toHaveLength(8)
+    expect(await names(empty, 'table')).toHaveLength(7)
   })
 
   it('重複執行會把所有資料清空', async () => {
     db.sqlite.exec("INSERT INTO oauth_clients VALUES ('c', 'n', '[]', 1)")
     db.sqlite.exec("INSERT INTO tool_cache VALUES ('github', '[]', 1)")
     db.sqlite.exec("INSERT INTO backends VALUES ('github', 'https://x.test/mcp', 'v1.a.b', 1, 1, 1)")
-    db.sqlite.exec('UPDATE admin_throttle SET fails = 3')
 
     await resetDatabase(db)
 
     expect(await db.prepare('SELECT COUNT(*) AS n FROM oauth_clients').first('n')).toBe(0)
     expect(await db.prepare('SELECT COUNT(*) AS n FROM tool_cache').first('n')).toBe(0)
     expect(await db.prepare('SELECT COUNT(*) AS n FROM backends').first('n')).toBe(0)
-    expect(await db.prepare('SELECT fails FROM admin_throttle').first('fails')).toBe(0)
-  })
-
-  it('admin_throttle 只允許 id = 1 那一列', () => {
-    expect(() => db.sqlite.exec('INSERT INTO admin_throttle (id) VALUES (2)')).toThrow()
   })
 
   it('backends 以 name 為主鍵，enabled 預設為 1', () => {

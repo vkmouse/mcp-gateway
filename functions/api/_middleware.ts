@@ -5,7 +5,7 @@ import { jsonResponse } from '../utils/http'
 import { verifyAppToken } from '../utils/jwt'
 
 /**
- * 不檢查 access_token cookie 的路徑（做法沿用 JaNote：其餘 /api/* 一律要登入）。
+ * 不檢查 access_token cookie 的路徑（其餘 /api/* 一律要登入）。
  * 這些路徑各自負責自己的驗證，新增 /api 路由時預設就是「要登入」，不會漏擋：
  *   - /api/auth/login   Cloudflare Access 的 Service Token（驗 Cf-Access-Jwt-Assertion）
  *   - /api/auth/refresh refresh_token cookie

@@ -1,9 +1,8 @@
 import type { Backend, BackendChanges, BackendStatus, DecisionResult, NewBackend, PendingView } from '../types'
-import { getAccessHeaders, refreshAccessToken } from './auth'
+import { refreshAccessToken } from './auth'
 
 /**
- * 每次呼叫 /api/* 都帶 Access Service Token（從 localStorage 讀），並送出 cookie。
- * Access 在邊緣驗 header，我們的 middleware 再驗 access_token cookie。
+ * 呼叫管理 API：只靠 access_token cookie。
  * access token 過期（401）時換一次新的再重試；換不到就請使用者重新登入。
  */
 async function authorizedFetch(input: string, init: RequestInit = {}): Promise<Response> {
@@ -11,7 +10,6 @@ async function authorizedFetch(input: string, init: RequestInit = {}): Promise<R
     fetch(input, {
       ...init,
       credentials: 'include',
-      headers: { ...getAccessHeaders(), ...(init.headers ?? {}) },
     })
   let res = await send()
   if (res.status === 401 && (await refreshAccessToken())) res = await send()

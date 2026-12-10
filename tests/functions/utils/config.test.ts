@@ -61,10 +61,6 @@ describe('loadConfig', () => {
     expect(loadConfig(env({ BACKEND_TOKEN_KEY: `  ${BACKEND_TOKEN_KEY}\n` }), request).backendTokenKey).toBe(BACKEND_TOKEN_KEY)
   })
 
-  it('不再需要舊版的 ADMIN_SECRET、UPSTREAM_URL、UPSTREAM_TOKEN', () => {
-    expect(() => loadConfig(makeEnv(db), request)).not.toThrow()
-  })
-
   describe('BACKEND_TOKEN_KEY', () => {
     it(`至少 ${MIN_BACKEND_TOKEN_KEY} 個字元`, () => {
       expect(() => loadConfig(env({ BACKEND_TOKEN_KEY: 'a'.repeat(MIN_BACKEND_TOKEN_KEY - 1) }), request)).toThrow(

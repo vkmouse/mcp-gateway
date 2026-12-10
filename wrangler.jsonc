@@ -3,7 +3,7 @@
  *
  * 這個檔案只用於本機開發（wrangler pages dev）。刻意不寫 pages_build_output_dir：
  * Pages 只有在檔案含有這個欄位時，才會把它當成部署設定；沒有的話部署時會忽略整個檔案，
- * 正式環境的設定全部以 Cloudflare 後台為準（與 JaNote 相同做法）。
+ * 正式環境的設定全部以 Cloudflare 後台為準。
  * 所以下面的 database_id 只是本機用的占位值，不用換成真的 id。
  * 參考：https://developers.cloudflare.com/pages/functions/wrangler-configuration/
  *

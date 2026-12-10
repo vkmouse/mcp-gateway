@@ -63,7 +63,7 @@ npm run dev:full                 # 網頁 :11000，API :11001
 ```
 
 本機沒有 Cloudflare Access，所以網頁登入與 `/api/mcp` 會回 401。初始化本機資料庫的方法見
-[docs/login-plan.md](docs/login-plan.md)。
+[docs/auth.md](docs/auth.md)。
 
 沒有真正的後端時，可以起假後端（預設 `http://127.0.0.1:8765/mcp`）：
 
@@ -82,4 +82,4 @@ MOCK_TOKEN=<任意字串> npm run mock-backend
 ## 文件
 
 - [docs/design.md](docs/design.md)：設計決策
-- [docs/login-plan.md](docs/login-plan.md)：登入與路徑保護
+- [docs/auth.md](docs/auth.md)：登入與路徑保護

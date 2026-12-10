@@ -4,7 +4,7 @@
 # 後端 token 的加密金鑰（至少 32 字元）。後端的網址與 token 在管理介面新增，不放在這裡
 BACKEND_TOKEN_KEY=change-me-at-least-32-characters-long
 
-# 網頁登入（Cloudflare Access Service Token，見 docs/login-plan.md）
+# 網頁登入（Cloudflare Access Service Token，見 docs/auth.md）
 ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
 ACCESS_AUD=your-access-application-aud
 APP_JWT_SECRET=change-me-at-least-32-characters-long

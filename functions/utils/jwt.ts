@@ -6,7 +6,7 @@ export type AppTokenType = 'access' | 'refresh'
 
 export const MIN_APP_JWT_SECRET = 32
 export const APP_ACCESS_TTL = 8 * 60 * 60
-/** 10 年，等於「不用重新登入」（沿用 JaNote）。 */
+/** 10 年，等於「不用重新登入」。 */
 export const APP_REFRESH_TTL = 10 * 365 * 24 * 60 * 60
 
 function secretKey(env: Env): Uint8Array {
