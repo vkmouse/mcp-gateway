@@ -18,6 +18,12 @@ export function storeCredentials({ clientId, clientSecret }: AccessCredentials):
   localStorage.setItem(CLIENT_SECRET_KEY, clientSecret)
 }
 
+/** 有存憑證就回傳 Access header，沒有就回傳空物件（請求照送，由 Access/middleware 擋下）。 */
+export function getAccessHeaders(): Record<string, string> {
+  const creds = getStoredCredentials()
+  return creds ? { 'CF-Access-Client-Id': creds.clientId, 'CF-Access-Client-Secret': creds.clientSecret } : {}
+}
+
 async function callAuth(path: string, method: string, creds: AccessCredentials | null): Promise<boolean> {
   if (!creds) return false
   try {

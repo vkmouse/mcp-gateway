@@ -9,7 +9,7 @@
 3. 發 `access_token`（8 小時）與 `refresh_token`（10 年）兩個 cookie：HttpOnly、Secure、SameSite=Strict、Path=/api。
 4. 管理 API 只驗 `access_token`；收到 401 時前端用 `POST /api/auth/refresh` 換新後重試一次。
 
-Client ID / Secret 存在瀏覽器的 localStorage，只送到 `/api/auth/*`。
+Client ID / Secret 存在瀏覽器的 localStorage，前端每次呼叫 `/api/*` 都會帶上。
 
 ## 各路徑的保護
 
