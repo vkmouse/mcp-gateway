@@ -1,0 +1,21 @@
+// 後端測試（tests/functions、tests/helpers）。連同被測的 functions/ 一起型別檢查。
+{
+  "extends": "./tsconfig.node.json",
+  "include": [
+    "functions/**/*.ts",
+    "functions/.well-known/**/*.ts",
+    "tests/functions/**/*.ts",
+    "tests/helpers/**/*.ts",
+    "tests/setup.ts"
+  ],
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.vitest.functions.tsbuildinfo",
+    "lib": ["ES2023"],
+    // node 型別給假 D1 用的 node:sqlite；workers-types 提供 D1Database、PagesFunction 等
+    "types": ["@cloudflare/workers-types", "node"],
+    "paths": {
+      "@functions/*": ["./functions/*"],
+      "@tests/*": ["./tests/*"]
+    }
+  }
+}

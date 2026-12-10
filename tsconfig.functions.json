@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.node.json",
+  "include": ["functions/**/*.ts", "functions/.well-known/**/*.ts"],
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.functions.tsbuildinfo",
+    "lib": ["ES2023"],
+    "types": ["@cloudflare/workers-types"]
+  }
+}

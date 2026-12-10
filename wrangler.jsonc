@@ -1,0 +1,28 @@
+/**
+ * Cloudflare Pages + Pages Functions（functions/）。
+ *
+ * 這個檔案只用於本機開發（wrangler pages dev）。刻意不寫 pages_build_output_dir：
+ * Pages 只有在檔案含有這個欄位時，才會把它當成部署設定；沒有的話部署時會忽略整個檔案，
+ * 正式環境的設定全部以 Cloudflare 後台為準（與 JaNote 相同做法）。
+ * 所以下面的 database_id 只是本機用的占位值，不用換成真的 id。
+ * 參考：https://developers.cloudflare.com/pages/functions/wrangler-configuration/
+ *
+ * 在 Pages 後台（Production 與 Preview 各設一次）設定：
+ *   D1 binding：變數名稱 DB，指向你的資料庫（程式碼讀的是 env.DB）
+ *   環境變數：BACKEND_TOKEN_KEY、APP_JWT_SECRET（Secret）、PUBLIC_URL、ACCESS_TEAM_DOMAIN、ACCESS_AUD
+ *   Zero Trust 的 Access 應用程式要同時涵蓋 /api/auth/* 與 /api/mcp（兩者共用 ACCESS_AUD）
+ *   建置：輸出目錄 dist/client（由 vite.config.ts 的 build.outDir 產生）
+ * 本機的機密值放在 .dev.vars（見 .dev.vars.example）。
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "mcp-gateway",
+	"compatibility_date": "2026-06-25",
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "mcp-gateway-db",
+			"database_id": "your-database-id"
+		}
+	]
+}

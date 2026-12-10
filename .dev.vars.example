@@ -1,0 +1,18 @@
+# 複製成 .dev.vars 供本機開發使用（.dev.vars 不會進版控）。
+# 正式環境的機密值用 `wrangler pages secret put <NAME>` 設定。
+
+# 後端 token 的加密金鑰（至少 32 字元）。後端的網址與 token 在管理介面新增，不放在這裡
+BACKEND_TOKEN_KEY=change-me-at-least-32-characters-long
+
+# 網頁登入（Cloudflare Access Service Token，見 docs/login-plan.md）
+ACCESS_TEAM_DOMAIN=https://your-team.cloudflareaccess.com
+ACCESS_AUD=your-access-application-aud
+APP_JWT_SECRET=change-me-at-least-32-characters-long
+
+# 以下選填
+# 對外網址，當作 OAuth issuer；沒設就用請求的 origin
+# PUBLIC_URL=https://gateway.example.com
+# 工具清單快取的新鮮時間（毫秒，預設 300000）
+# TOOLS_CACHE_FRESH_MS=300000
+# 呼叫後端的逾時（毫秒，預設 300000；claude.ai 單次工具呼叫上限約 240 秒）
+# BACKEND_TIMEOUT_MS=300000
