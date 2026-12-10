@@ -1,7 +1,10 @@
-import type { BackendState } from '../types'
+import type { BackendState, BackendStatus } from '../types'
 
 /** 顏色與記號的分級：ok 用主色、warn 用警示色、bad 用錯誤色、off 用次要色。 */
 export type BackendTone = 'ok' | 'warn' | 'bad' | 'off'
+
+/** 記號比分級多一種：還沒拿到結果（wait）。 */
+export type MarkTone = BackendTone | 'wait'
 
 interface Text {
   label: string
@@ -22,6 +25,46 @@ const TEXT: Record<BackendState, Text> = {
 /** 連線狀況要顯示的標籤、說明與分級。 */
 export function backendText(state: BackendState): Text {
   return TEXT[state]
+}
+
+export interface StatusView {
+  label: string
+  hint: string
+  tone: MarkTone
+}
+
+/**
+ * 清單列與內頁共用：把「可能還沒回來」的狀況轉成標籤與記號。
+ * unknown 是整批狀況取得失敗；此時不顯示可能已經過期的結果。
+ */
+export function statusView(status: BackendStatus | undefined, unknown: boolean): StatusView {
+  if (unknown) return { label: '無法檢查', hint: '', tone: 'bad' }
+  if (!status) return { label: '檢查中…', hint: '', tone: 'wait' }
+  return backendText(status.state)
+}
+
+/** 內頁狀況卡的說明：取得失敗時顯示原因，連線正常時給回應時間，其餘依狀態給建議。 */
+export function statusDetail(status: BackendStatus | undefined, statusError: string | null): string {
+  if (statusError) return statusError
+  if (!status) return '正在檢查連線狀況…'
+  if (status.state !== 'online') return backendText(status.state).hint
+  return status.tool_count === null
+    ? `回應 ${status.latency_ms} ms。`
+    : `回應 ${status.latency_ms} ms，${status.tool_count} 個工具。`
+}
+
+/** 網址的主機部分；不是合法網址就原樣回傳（清單列只顯示得出這個）。 */
+export function hostOf(url: string): string {
+  try {
+    return new URL(url).host || url
+  } catch {
+    return url
+  }
+}
+
+/** 一批狀況裡最近的檢查時間（Unix 秒）；還沒有結果是 null。 */
+export function latestCheck(statuses: BackendStatus[] | undefined): number | null {
+  return statuses?.length ? Math.max(...statuses.map((s) => s.checked_at)) : null
 }
 
 /** 檢查時間（Unix 秒）轉成當地時間 HH:MM:SS。 */

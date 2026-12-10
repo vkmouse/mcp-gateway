@@ -1,6 +1,8 @@
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
-import { mount } from '@vue/test-utils'
-import { defineComponent } from 'vue'
+import { flushPromises, mount } from '@vue/test-utils'
+import { defineComponent, h } from 'vue'
+import { createMemoryHistory, createRouter, RouterView } from 'vue-router'
+import { routes } from '@/router'
 import { vi } from 'vitest'
 
 /** 測試用的 QueryClient：重試不等待、不保留快取，避免測試之間互相影響。 */
@@ -72,4 +74,20 @@ export function withSetup<T>(composable: () => T): T {
     { global: { plugins: [[VueQueryPlugin, { queryClient: makeQueryClient() }]] } },
   )
   return result
+}
+
+/**
+ * 用正式的路由表（記憶體 history）開啟某個網址，畫面上放一個 RouterView，
+ * 所以點連結、儲存後導頁都會真的換頁，可以檢查 router.currentRoute。
+ */
+export async function openPage(path: string) {
+  const router = createRouter({ history: createMemoryHistory(), routes })
+  await router.push(path)
+  await router.isReady()
+  const wrapper = mount(defineComponent({ setup: () => () => h(RouterView) }), {
+    global: { plugins: [router, [VueQueryPlugin, { queryClient: makeQueryClient() }]] },
+    attachTo: document.body,
+  })
+  await flushPromises()
+  return { wrapper, router }
 }

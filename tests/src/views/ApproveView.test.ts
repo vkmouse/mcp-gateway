@@ -8,6 +8,9 @@ import { approveApi, json, makeQueryClient, PENDING, sentJson } from '../helpers
 
 const REDIRECT = 'https://c.test/cb?code=1&iss=x'
 
+/** 頁面層級的問題（不能繼續核准的原因）。 */
+const problem = (w: Awaited<ReturnType<typeof open>>) => w.find('.notice[role="alert"]')
+
 /** 以指定的 query 開啟核准頁（相當於從 /authorize 被導過來）。 */
 async function open(query: string) {
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/approve', component: ApproveView }] })
@@ -40,12 +43,12 @@ describe('ApproveView', () => {
       ['too_many_pending', '目前待核准的請求太多，請稍後再試。'],
     ])('錯誤碼 %s 顯示對應的說明', async (code, text) => {
       const wrapper = await open(`?error=${code}`)
-      expect(wrapper.find('p.error').text()).toBe(text)
+      expect(problem(wrapper).text()).toBe(text)
     })
 
     it('不認得的錯誤碼顯示通用說明', async () => {
       const wrapper = await open('?error=something_new')
-      expect(wrapper.find('p.error').text()).toBe('授權請求無效。')
+      expect(problem(wrapper).text()).toBe('授權請求無效。')
     })
 
     it('錯誤優先：就算同時有 rid（只有手改網址才會發生），也只顯示錯誤，不會出現核准表單', async () => {
@@ -53,7 +56,7 @@ describe('ApproveView', () => {
       const wrapper = await open('?rid=rid1&error=bad_redirect')
       await flushPromises()
 
-      expect(wrapper.find('p.error').text()).toContain('沒有註冊過')
+      expect(problem(wrapper).text()).toContain('沒有註冊過')
       expect(wrapper.find('form').exists()).toBe(false)
     })
   })
@@ -67,43 +70,44 @@ describe('ApproveView', () => {
       const fetchMock = approveApi()
       const wrapper = await open(query)
 
-      expect(wrapper.text()).toContain('缺少授權請求編號，請從 client 發起連線。')
+      expect(problem(wrapper).text()).toBe('缺少授權請求編號，請從 client 發起連線。')
       expect(fetchMock).not.toHaveBeenCalled()
     })
   })
 
   describe('載入待核准請求', () => {
-    it('載入中顯示「載入中…」', async () => {
+    it('載入中顯示同樣結構的骨架，沒有表單', async () => {
       approveApi({ pending: () => new Promise<Response>(() => {}) as unknown as Response })
       const wrapper = await open('?rid=rid1')
-      expect(wrapper.text()).toContain('載入中…')
+      expect(wrapper.find('.intro[aria-busy="true"]').exists()).toBe(true)
       expect(wrapper.find('form').exists()).toBe(false)
     })
 
-    it('載入完成後顯示 client 名稱、導向位置與核准表單', async () => {
+    it('載入完成後顯示 client 名稱、導向的主機與完整網址、提醒與核准表單', async () => {
       const { wrapper } = await openForm()
 
       expect(wrapper.find('h1').text()).toBe(`讓 ${PENDING.client_name} 使用你的工具？`)
-      expect(wrapper.find('strong').text()).toBe(PENDING.client_name)
-      expect(wrapper.find('code').text()).toBe(PENDING.redirect_uri)
-      expect(wrapper.text()).not.toContain('載入中…')
+      expect(wrapper.find('.redirect strong').text()).toBe('claude.ai')
+      expect(wrapper.find('.redirect code').text()).toBe(PENDING.redirect_uri)
+      expect(wrapper.text()).toContain('只核准你自己剛剛發起的連線。')
+      expect(wrapper.find('[aria-busy="true"]').exists()).toBe(false)
     })
 
     it('請求已過期（404）→ 顯示過期說明，沒有表單', async () => {
       approveApi({ pending: () => json({ error: 'gone' }, 404) })
       const wrapper = await open('?rid=rid1')
-      await vi.waitFor(() => expect(wrapper.find('p.error').exists()).toBe(true))
+      await vi.waitFor(() => expect(problem(wrapper).exists()).toBe(true))
 
-      expect(wrapper.find('p.error').text()).toBe('這個授權請求不存在或已過期，請回到 client 重新發起授權。')
+      expect(problem(wrapper).text()).toBe('這個授權請求不存在或已過期，請回到 client 重新發起授權。')
       expect(wrapper.find('form').exists()).toBe(false)
     })
 
     it('伺服器錯誤 → 顯示錯誤訊息，沒有表單', async () => {
       approveApi({ pending: () => json({}, 500) })
       const wrapper = await open('?rid=rid1')
-      await vi.waitFor(() => expect(wrapper.find('p.error').exists()).toBe(true))
+      await vi.waitFor(() => expect(problem(wrapper).exists()).toBe(true))
 
-      expect(wrapper.find('p.error').text()).toBe('無法讀取授權請求（500）')
+      expect(problem(wrapper).text()).toBe('無法讀取授權請求（500）')
       expect(wrapper.find('form').exists()).toBe(false)
     })
   })

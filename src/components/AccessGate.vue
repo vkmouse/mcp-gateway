@@ -53,8 +53,9 @@ async function submit() {
         Client Secret
         <input v-model="clientSecret" type="password" autocomplete="off" required :disabled="submitting" />
       </label>
-      <p v-if="failed" class="error" role="alert">驗證失敗，請確認 Client ID / Secret 是否正確。</p>
       <button type="submit" class="button button-primary" :disabled="submitting">{{ submitting ? '驗證中…' : '登入' }}</button>
+      <!-- 失敗訊息放在按鈕下面：出現時按鈕不會被推走 -->
+      <p v-if="failed" class="error" role="alert">驗證失敗，請確認 Client ID / Secret 是否正確。</p>
     </form>
   </div>
 </template>

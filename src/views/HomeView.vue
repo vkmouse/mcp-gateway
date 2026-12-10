@@ -1,53 +1,22 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import BackendCard from '../components/BackendCard.vue'
-import BackendForm from '../components/BackendForm.vue'
+import { computed } from 'vue'
+import AppIcon from '../components/AppIcon.vue'
+import BackendRow from '../components/BackendRow.vue'
 import ConnectionPath from '../components/ConnectionPath.vue'
-import { STATUS_REFRESH_MS, useBackends } from '../composables/useBackends'
-import type { Backend, NewBackend } from '../types'
+import CopyField from '../components/CopyField.vue'
+import StatusMark from '../components/StatusMark.vue'
+import { STATUS_REFRESH_MS, useBackendList } from '../composables/useBackends'
+import { checkedAtText, latestCheck } from '../utils/backendMessages'
 
 const endpoint = `${window.location.origin}/mcp`
-const copied = ref(false)
-const failed = ref(false)
 
-const { backends, loading, loadError, statuses, checking, statusError, refresh, create, update, remove } = useBackends()
+const { backends, loading, loadError, reloadList, statuses, checking, statusError, refresh } = useBackendList()
+
 // 至少一個後端確認在線才畫成接通
 const connected = computed(() => !statusError.value && !!statuses.value?.some((s) => s.state === 'online'))
+const onlineCount = computed(() => (statusError.value ? null : (statuses.value?.filter((s) => s.state === 'online').length ?? null)))
+const lastCheck = computed(() => latestCheck(statuses.value))
 const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
-
-/** 目前開著的表單：null 沒開、'new' 新增、其他是正在編輯的後端名稱。 */
-const editing = ref<string | null>(null)
-const busy = computed(() => create.isPending.value || update.isPending.value || remove.isPending.value)
-
-function open(target: string) {
-  create.reset()
-  update.reset()
-  remove.reset()
-  editing.value = target
-}
-const close = () => (editing.value = null)
-
-const add = (value: NewBackend) => create.mutate(value, { onSuccess: close })
-const save = (name: string, { url, token }: NewBackend) =>
-  update.mutate({ name, changes: { url, token } }, { onSuccess: close })
-
-/** 卡片上的操作（啟用、停用、刪除）失敗時，訊息只掛在那張卡片上。 */
-function cardError(backend: Backend): string | null {
-  if (update.variables.value?.name === backend.name) return update.error.value?.message ?? null
-  if (remove.variables.value === backend.name) return remove.error.value?.message ?? null
-  return null
-}
-
-async function copy() {
-  failed.value = false
-  try {
-    await navigator.clipboard.writeText(endpoint)
-    copied.value = true
-  } catch {
-    copied.value = false
-    failed.value = true
-  }
-}
 </script>
 
 <template>
@@ -59,56 +28,66 @@ async function copy() {
       <p class="muted">把下面的網址填進 connector 即可。</p>
     </div>
 
-    <div class="card">
-      <strong>MCP 網址</strong>
-      <code>{{ endpoint }}</code>
-      <button type="button" class="button button-primary" @click="copy">{{ copied ? '已複製' : '複製網址' }}</button>
-      <p v-if="failed" class="error" role="alert">無法複製，請手動選取網址。</p>
-    </div>
+    <CopyField label="MCP 網址" :value="endpoint" />
 
-    <p v-if="loading" class="muted">載入中…</p>
-    <p v-else-if="loadError" class="card error" role="alert">{{ loadError }}</p>
+    <section class="group" aria-labelledby="backends-title">
+      <div class="group-head">
+        <h2 id="backends-title" class="group-title">
+          後端
+          <span v-if="onlineCount !== null && backends?.length" class="hint">{{ onlineCount }} / {{ backends.length }} 已連線</span>
+        </h2>
+        <div class="group-actions">
+          <button type="button" class="button icon-button" aria-label="重新檢查" title="重新檢查" :disabled="checking" @click="refresh()">
+            <AppIcon name="refresh" />
+          </button>
+          <RouterLink class="button button-primary" :to="{ name: 'backend-new' }">新增後端</RouterLink>
+        </div>
+      </div>
 
-    <template v-else>
-      <p v-if="statusError" class="error" role="alert">{{ statusError }}</p>
-      <p v-if="!backends?.length" class="muted">還沒有任何後端。</p>
+      <div class="card list" :aria-busy="loading">
+        <template v-if="loading">
+          <div v-for="n in 3" :key="n" class="row is-skeleton" aria-hidden="true">
+            <span class="skeleton" style="width: 14px; height: 14px; border-radius: 50%"></span>
+            <span class="row-main">
+              <span class="skeleton" style="width: 38%"></span>
+              <span class="skeleton" style="width: 62%; height: 0.75rem"></span>
+            </span>
+          </div>
+        </template>
 
-      <template v-for="backend in backends" :key="backend.name">
-        <BackendForm
-          v-if="editing === backend.name"
-          :backend="backend"
-          :busy="busy"
-          :error="update.error.value?.message ?? null"
-          @submit="save(backend.name, $event)"
-          @cancel="close"
-        />
-        <BackendCard
+        <div v-else-if="loadError" class="row" role="alert">
+          <StatusMark tone="bad" />
+          <p class="row-main error">{{ loadError }}</p>
+          <button type="button" class="button" @click="reloadList()">重試</button>
+        </div>
+
+        <div v-else-if="!backends?.length" class="row">
+          <StatusMark tone="off" />
+          <p class="row-main muted">還沒有後端。新增一個，AI 助理才有工具可用。</p>
+        </div>
+
+        <BackendRow
+          v-for="backend in backends"
           v-else
+          :key="backend.name"
           :backend="backend"
           :status="statusOf(backend.name)"
           :unknown="!!statusError"
-          :busy="busy"
-          :error="cardError(backend)"
-          @edit="open(backend.name)"
-          @toggle="update.mutate({ name: backend.name, changes: { enabled: !backend.enabled } })"
-          @remove="remove.mutate(backend.name)"
         />
-      </template>
-
-      <BackendForm
-        v-if="editing === 'new'"
-        :busy="busy"
-        :error="create.error.value?.message ?? null"
-        @submit="add"
-        @cancel="close"
-      />
-      <div class="actions">
-        <button v-if="editing !== 'new'" type="button" class="button" @click="open('new')">新增後端</button>
-        <button type="button" class="button" :disabled="checking" @click="refresh()">
-          {{ checking ? '檢查中…' : '重新檢查' }}
-        </button>
       </div>
-      <p class="hint">開著這個頁面時，每 {{ STATUS_REFRESH_MS / 1000 }} 秒會自動更新。</p>
-    </template>
+
+      <p class="hint foot">
+        <template v-if="checking">正在檢查連線狀況…</template>
+        <span v-else-if="statusError" class="error" role="alert">{{ statusError }}</span>
+        <template v-else-if="lastCheck">上次檢查 {{ checkedAtText(lastCheck) }}，每 {{ STATUS_REFRESH_MS / 1000 }} 秒自動更新。</template>
+      </p>
+    </section>
   </section>
 </template>
+
+<style scoped>
+/* 最後一個元素：文字長短不影響任何東西，只預留一行高度避免載入時閃動 */
+.foot {
+  min-height: 1.5em;
+}
+</style>
