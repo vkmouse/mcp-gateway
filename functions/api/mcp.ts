@@ -9,7 +9,7 @@ import { route } from '../utils/route'
 
 /**
  * POST /api/mcp：功能與 /mcp 相同，只有驗證不同——不走 OAuth，改看 Cloudflare Access。
- * 給自己在本機呼叫用（不是給外部 AI 助理）：請求帶 Service Token 的 `CF-Access-Client-Id` 與
+ * 給自己在本機呼叫用（不是給外部客戶端）：請求帶 Service Token 的 `CF-Access-Client-Id` 與
  * `CF-Access-Client-Secret`，Access 在邊緣驗過才會附上 `Cf-Access-Jwt-Assertion`，這裡再驗它的
  * 簽章、aud、iss 與效期（Access 沒擋到的網址，例如 *.pages.dev，不會有合法的 assertion）。
  * 只認 Service Token：沒有 common_name 的（一般使用者登入）一律 401。

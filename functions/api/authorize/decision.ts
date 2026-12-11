@@ -5,7 +5,7 @@ import { route } from '../../utils/route'
 import { isRecord } from '../../utils/validation'
 
 /**
- * 核准頁送出核准 / 拒絕。成功時回 { redirect }，由前端導向 client 的 redirect_uri。
+ * 核准頁送出核准 / 拒絕。成功時回 { redirect }，由管理介面導向 client 的 redirect_uri。
  * 只收同源的 JSON，避免別的網站用表單偷偷送出。
  */
 export const onRequest = route({
