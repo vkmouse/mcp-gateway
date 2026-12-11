@@ -91,14 +91,10 @@ describe('HomeView', () => {
     expect(wrapper.find('.foot [role="alert"]').text()).toBe('無法取得連線狀況（500）')
   })
 
-  it('清單讀取失敗：顯示原因，可以重試', async () => {
-    let fail = true
-    const { wrapper } = await openSettled({ backends: () => (fail ? json({}, 500) : json({ backends: [BACKEND] })) })
-    expect(wrapper.find('.list [role="alert"] .error').text()).toBe('無法讀取後端清單（500）')
-
-    fail = false
-    await button(wrapper, '重試').trigger('click')
-    await vi.waitFor(() => expect(wrapper.find('a.row').exists()).toBe(true))
+  it('清單讀取失敗：顯示原因，請使用者重新整理', async () => {
+    const { wrapper } = await openSettled({ backends: () => json({}, 500) })
+    expect(wrapper.find('.list [role="alert"] .error').text()).toBe('無法讀取後端清單（500）。重新整理頁面再試一次。')
+    expect(wrapper.find('.list [role="alert"] button').exists()).toBe(false)
   })
 
   it('沒有後端時說明下一步', async () => {
@@ -123,7 +119,7 @@ describe('HomeView', () => {
     expect(row.text()).toContain(new Date(CLIENT.last_issued_at * 1000).toLocaleString('zh-TW', { hour12: false }))
   })
 
-  it('只有按「更新」才重抓：過了很久、回到分頁、重新連線、換頁回來都不會', async () => {
+  it('載入後不會自動重抓：過了很久、回到分頁、重新連線、換頁回來都不會；也沒有更新按鈕', async () => {
     // 開畫面前就裝假時鐘，畫面掛載時若排了定時更新才攔得到
     vi.useFakeTimers({ shouldAdvanceTime: true })
     const { wrapper, router, fetchMock } = await openSettled()
@@ -138,11 +134,8 @@ describe('HomeView', () => {
     await flushPromises()
 
     for (const path of PATHS) expect(callsTo(fetchMock, path)).toBe(1)
-
-    await button(wrapper, '更新').trigger('click')
-    await vi.waitFor(() => {
-      for (const path of PATHS) expect(callsTo(fetchMock, path)).toBe(2)
-    })
+    expect(wrapper.findAll('button').some((b) => b.text().includes('更新'))).toBe(false)
+    expect(wrapper.text()).not.toContain('資料不會自動更新')
     vi.useRealTimers()
   })
 

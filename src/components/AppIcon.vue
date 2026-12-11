@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /** 小圖示。線條粗細與端點和連線路徑圖一致。 */
-type Name = 'chevron-left' | 'chevron-right' | 'refresh'
+type Name = 'chevron-left' | 'chevron-right'
 
 defineProps<{ name: Name }>()
 
 const PATHS: Record<Name, string> = {
   'chevron-left': 'M15 6l-6 6 6 6',
   'chevron-right': 'M9 6l6 6-6 6',
-  refresh: 'M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5',
 }
 </script>
 

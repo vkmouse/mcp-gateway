@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import AppIcon from '../components/AppIcon.vue'
 import BackendRow from '../components/BackendRow.vue'
 import ConnectionPath from '../components/ConnectionPath.vue'
 import CopyField from '../components/CopyField.vue'
@@ -12,22 +11,8 @@ import { checkedAtText, latestCheck } from '../utils/backendMessages'
 
 const endpoint = `${window.location.origin}/mcp`
 
-const { backends, loading, loadError, reloadList, listFetching, statuses, checking, statusError, refresh } = useBackendList()
-const {
-  clients,
-  loading: clientsLoading,
-  fetching: clientsFetching,
-  loadError: clientsError,
-  refresh: refreshClients,
-} = useClientList()
-
-const updating = computed(() => listFetching.value || checking.value || clientsFetching.value)
-// 前端與後端一起更新
-function update() {
-  void reloadList()
-  void refresh()
-  void refreshClients()
-}
+const { backends, loading, loadError, statuses, checking, statusError } = useBackendList()
+const { clients, loading: clientsLoading, loadError: clientsError } = useClientList()
 
 // 至少一個後端確認在線才畫成接通
 const connected = computed(() => !statusError.value && !!statuses.value?.some((s) => s.state === 'online'))
@@ -47,12 +32,6 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
 
     <CopyField label="MCP 網址" :value="endpoint" />
 
-    <div class="toolbar">
-      <p class="hint">資料不會自動更新。</p>
-      <button type="button" class="button update" :disabled="updating" @click="update">
-        <AppIcon name="refresh" />{{ updating ? '更新中…' : '更新' }}
-      </button>
-    </div>
 
     <section class="group" aria-labelledby="backends-title">
       <div class="group-head">
@@ -78,8 +57,7 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
 
         <div v-else-if="loadError" class="row" role="alert">
           <StatusMark tone="bad" />
-          <p class="row-main error">{{ loadError }}</p>
-          <button type="button" class="button" @click="reloadList()">重試</button>
+          <p class="row-main error">{{ loadError }}。重新整理頁面再試一次。</p>
         </div>
 
         <div v-else-if="!backends?.length" class="row">
@@ -133,17 +111,6 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
 </template>
 
 <style scoped>
-.toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-
-.update {
-  gap: 0.5rem;
-}
-
 /* 最後一個元素：文字長短不影響任何東西，只預留一行高度避免載入時閃動 */
 .foot {
   min-height: 1.5em;

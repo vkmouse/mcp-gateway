@@ -3,28 +3,25 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { createBackend, deleteBackend, fetchBackends, fetchBackendStatuses, updateBackend } from '../services/api'
 import type { BackendChanges, NewBackend } from '../types'
 import { errorText } from '../utils/approveMessages'
-import { MANUAL_QUERY } from './manualQuery'
+import { LOAD_ONCE } from './queryDefaults'
 
 const BACKENDS_KEY = ['backends']
 const STATUS_KEY = ['backend-status']
 
 const text = (e: unknown) => (e ? errorText(e) : null)
 
-/** 後端清單與各後端的連線狀況（不自動更新）。 */
+/** 後端清單與各後端的連線狀況（載入頁面時抓一次）。 */
 export function useBackendList() {
-  const list = useQuery({ queryKey: BACKENDS_KEY, queryFn: fetchBackends, ...MANUAL_QUERY })
-  const status = useQuery({ queryKey: STATUS_KEY, queryFn: fetchBackendStatuses, ...MANUAL_QUERY })
+  const list = useQuery({ queryKey: BACKENDS_KEY, queryFn: fetchBackends, ...LOAD_ONCE })
+  const status = useQuery({ queryKey: STATUS_KEY, queryFn: fetchBackendStatuses, ...LOAD_ONCE })
 
   return {
     backends: list.data,
     loading: list.isPending,
     loadError: computed(() => text(list.error.value)),
-    reloadList: () => list.refetch(),
-    listFetching: list.isFetching,
     statuses: status.data,
     checking: status.isFetching,
     statusError: computed(() => text(status.error.value)),
-    refresh: () => status.refetch(),
   }
 }
 
