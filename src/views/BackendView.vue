@@ -7,7 +7,8 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import StatusMark from '../components/StatusMark.vue'
 import { useBackends } from '../composables/useBackends'
 import type { Backend, NewBackend } from '../types'
-import { checkedAtText, statusDetail, statusView } from '../utils/backendMessages'
+import { statusDetail, statusView } from '../utils/backendMessages'
+import { checkedAtText } from '../utils/format'
 
 const props = defineProps<{ name: string }>()
 
@@ -37,7 +38,7 @@ const confirmRemove = () => remove.mutate(props.name, { onSuccess: home })
 
 <template>
   <section class="stack">
-    <RouterLink class="back" :to="{ name: 'home' }"><AppIcon name="chevron-left" />所有後端</RouterLink>
+    <RouterLink class="back" :to="{ name: 'home' }"><AppIcon name="chevron-left" />總覽</RouterLink>
 
     <template v-if="loading">
       <div class="intro" aria-busy="true">

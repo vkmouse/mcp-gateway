@@ -2,7 +2,8 @@
 /** 清單上的一列：只放辨識（名稱、主機）與狀態，說明與設定都在內頁。列高固定，狀況回來時不會變。 */
 import { computed } from 'vue'
 import type { Backend, BackendStatus } from '../types'
-import { hostOf, statusView } from '../utils/backendMessages'
+import { hostOf } from '../utils/format'
+import { statusView } from '../utils/backendMessages'
 import AppIcon from './AppIcon.vue'
 import StatusMark from './StatusMark.vue'
 

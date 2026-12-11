@@ -173,7 +173,7 @@ grep -rniE "frontend|前端|AI 助理" --exclude-dir={node_modules,.git,dist,.wr
 
 #### 連線網址（取代 `CopyField`，新元件 `EndpointCopy.vue`）
 
-- 整塊是一個 `<button type="button">`，`aria-label="複製連線網址"`。
+- 整塊是一個 `<button type="button">`，`aria-label="複製連線網址：<網址>"`。
 - 平常：右上角複製圖示；hover / focus 時背景換成 `--hover`、邊框換成 `--accent`、說明行換成「點一下複製」。
 - 點下去：圖示換成打勾、說明行換成「已複製」，邊框保持主色 1.6 秒後恢復（`aria-live="polite"` 的那一行負責唸出）。
 - 複製失敗（例如非 https 或權限被拒）：用 `Selection` 選取網址文字，說明行換成「請按 Ctrl+C（Mac 為 ⌘C）複製」，`role="alert"`。
@@ -304,7 +304,7 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 - [x] **3. 移除手動更新**：依 2.3。改寫 `HomeView.test.ts` 的「只有按更新才重抓」為「載入後不會自動重抓（過了很久、回到分頁、重新連線、換頁回來）」，並刪掉按更新的部分。
 - [x] **4. 工具清單 API**：依 2.2，含 service、route、測試（新鮮快取、過期重抓成功、重抓失敗回 stale、從沒抓過、後端不存在 404、停用仍回快取）。
 - [x] **5. 色票、Logo、favicon、驗證用假資料伺服器**：依 2.4、2.5 改 `style.css` 的 token、新增 `BrandMark.vue`、`favicon.svg`，更新 `App.vue` 與 `App.test.ts`；新增 `scripts/ui-stub.mjs`（只靠 Node 內建模組：提供 `dist/client` 靜態檔，並用假資料回應 `/api/auth/login`、`/api/backends`、`/api/backends/status`、`/api/backends/<name>/tools`、`/api/clients`，PUT / DELETE 會真的改記憶體裡的資料，埠 11002）。用 browser 工具截圖確認。
-- [ ] **6. 清單與首頁版面**：依 2.6 改 `.row` grid、客戶端列、`.group-head`、返回連結；新增 `EndpointCopy.vue` 取代 `CopyField.vue`（刪除舊檔）；首頁移除 `ConnectionPath`；新增 `.visually-hidden`、`.button-compact`、`AppIcon` 的 `client`、`copy`、`check` 圖示。
+- [x] **6. 清單與首頁版面**：依 2.6 改 `.row` grid、客戶端列、`.group-head`、返回連結；新增 `EndpointCopy.vue` 取代 `CopyField.vue`（刪除舊檔）；首頁移除 `ConnectionPath`；新增 `.visually-hidden`、`.button-compact`、`AppIcon` 的 `client`、`copy`、`check` 圖示。
 - [ ] **7. 客戶端 API（改名、解除綁定）**：依 2.7 的 API 與語意，含 repository、service、route 與測試（改名成功／空白／過長／不存在；解除綁定後 access token 立即不能用、refresh 不能換、授權碼與待核准請求被清掉、保留 `oauth_clients`、不影響其他客戶端、可重新授權；同源檢查；未登入 401）。
 - [ ] **8. 客戶端管理介面**：依 2.7 的介面，`ClientDialog.vue`、`useClientActions`、`api.ts` 的 `renameClient` / `unbindClient`、`ClientRow` 改成按鈕；`HomeView.test.ts` 加案例（開對話框、改名、沒改不能存、失敗訊息、解除綁定確認與取消、成功後該列消失、Esc 關閉）。用 browser 工具實際操作並截圖。
 - [ ] **9. 後端內頁工具區塊**：`useBackendTools`、工具清單各狀態、篩選框；新增 `tests/src/views/BackendView.test.ts` 的對應案例（列出帶前綴的名稱、說明、空／未取得／stale／停用）。
@@ -333,4 +333,5 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 | 2026-12-11 | 3 | 移除更新按鈕；manualQuery → queryDefaults（LOAD_ONCE）；清單讀取失敗改提示重新整理 | adddc4b |
 | 2026-12-11 | 4 | GET /api/backends/<name>/tools；wrangler pages dev 實測路由與 [name].ts 不衝突 | e208b08 |
 | 2026-12-11 | 計畫（第二輪） | 新增 2.7 客戶端改名與解除綁定、作業規則（每步推送、browser 工具驗證）、步驟重新編號 5–12 | 70abac6 |
-| 2026-12-11 | 5 | 色票換成深青綠；`BrandMark.vue`（節點加大到 r=3，16px 下空心圓仍看得出來，計畫 2.5 的圖形同步更新）、`favicon.svg`；`scripts/ui-stub.mjs` 用 browser 工具截圖確認 | （下一筆記錄補） |
+| 2026-12-11 | 5 | 色票換成深青綠；`BrandMark.vue`（節點加大到 r=3，16px 下空心圓仍看得出來，計畫 2.5 的圖形同步更新）、`favicon.svg`；`scripts/ui-stub.mjs` 用 browser 工具截圖確認 | 9957444 |
+| 2026-12-11 | 6 | 清單四欄 grid、`EndpointCopy.vue`、首頁移除連線路徑圖、短時間格式 `utils/format.ts`；browser 工具確認對齊與複製回饋（「已複製」1.6 秒後恢復，截圖要緊接著點擊）。首頁相關文案已先改，步驟 10 剩其他頁面 | （下一筆記錄補） |

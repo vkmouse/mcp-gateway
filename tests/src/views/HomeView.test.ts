@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-utils'
 
+import { shortDateTime } from '@/utils/format'
 import { BACKEND, backendApi, CLIENT, json, openPage, STATUS_ONLINE } from '../helpers'
 
 enableAutoUnmount(afterEach)
@@ -15,35 +16,68 @@ async function openSettled(opts?: Parameters<typeof backendApi>[0]) {
   const page = await openPage('/')
   await vi.waitFor(() => {
     expect(page.wrapper.find('[aria-busy="true"]').exists()).toBe(false)
-    expect(page.wrapper.text()).not.toContain('正在檢查連線狀況…')
+    expect(page.wrapper.text()).not.toContain('檢查連線中…')
   })
   return { ...page, fetchMock }
 }
 
 describe('HomeView', () => {
-  it('顯示 MCP 網址並可複製', async () => {
+  it('連線網址：整塊是一顆按鈕，點一下就複製並顯示「已複製」', async () => {
     backendApi()
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     const { wrapper } = await openPage('/')
 
-    expect(wrapper.find('code').text()).toBe(endpoint())
-    await button(wrapper, '複製網址').trigger('click')
+    const block = wrapper.find('button.endpoint')
+    expect(block.find('code').text()).toBe(endpoint())
+    expect(block.attributes('aria-label')).toBe(`複製連線網址：${endpoint()}`)
+    expect(block.text()).toContain('在客戶端新增 connector 時填入這個網址。')
+
+    await block.trigger('click')
     await flushPromises()
 
     expect(writeText).toHaveBeenCalledWith(endpoint())
-    expect(button(wrapper, '已複製')).toBeDefined()
+    expect(block.classes()).toContain('copied')
+    expect(block.text()).toContain('已複製')
+    expect(block.find('[aria-live="polite"]').text()).toBe('已複製')
   })
 
-  it('剪貼簿寫入失敗：提示手動選取', async () => {
+  it('「已複製」過一會兒會恢復成原本的說明', async () => {
+    backendApi()
+    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { wrapper } = await openPage('/')
+
+    await wrapper.find('button.endpoint').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('button.endpoint').classes()).toContain('copied')
+
+    await vi.advanceTimersByTimeAsync(1700)
+    expect(wrapper.find('button.endpoint').classes()).not.toContain('copied')
+    expect(wrapper.find('button.endpoint').text()).toContain('在客戶端新增 connector 時填入這個網址。')
+    vi.useRealTimers()
+  })
+
+  it('剪貼簿寫入失敗：選取網址文字，提示用鍵盤複製', async () => {
     backendApi()
     vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('denied')) } })
     const { wrapper } = await openPage('/')
 
-    await button(wrapper, '複製網址').trigger('click')
+    await wrapper.find('button.endpoint').trigger('click')
     await flushPromises()
 
-    expect(wrapper.text()).toContain('無法複製，請手動選取。')
+    expect(wrapper.find('button.endpoint [role="alert"]').text()).toBe('請按 Ctrl+C（Mac 為 ⌘C）複製。')
+    expect(wrapper.find('button.endpoint').classes()).not.toContain('copied')
+  })
+
+  it('畫面上的第一個標題是看不見的「總覽」，不再有宣傳標語與連線路徑圖', async () => {
+    backendApi()
+    const { wrapper } = await openPage('/')
+
+    expect(wrapper.find('h1').text()).toBe('總覽')
+    expect(wrapper.find('h1').classes()).toContain('visually-hidden')
+    expect(wrapper.text()).not.toContain('一個網址，連到所有工具')
+    expect(wrapper.find('.path').exists()).toBe(false)
   })
 
   it('載入中顯示骨架列，不顯示空清單的說明', async () => {
@@ -55,7 +89,7 @@ describe('HomeView', () => {
     expect(wrapper.text()).not.toContain('還沒有後端')
   })
 
-  it('在線的後端：一列顯示名稱、主機、狀況與工具數量，路徑圖畫成接通', async () => {
+  it('在線的後端：一列顯示名稱、主機、狀況與工具數量', async () => {
     const { wrapper } = await openSettled()
 
     const row = wrapper.find('a.row')
@@ -64,7 +98,6 @@ describe('HomeView', () => {
     expect(rowLabel(wrapper).text()).toBe('已連線')
     expect(row.text()).toContain('3 個工具')
     expect(wrapper.text()).toContain('1 / 1 已連線')
-    expect(wrapper.find('.path').classes()).not.toContain('pending')
   })
 
   it.each([
@@ -74,14 +107,13 @@ describe('HomeView', () => {
     ['bad_response', '回應異常'],
     ['token_error', 'token 無法讀取'],
     ['disabled', '已停用'],
-  ])('狀況 %s：顯示「%s」、不顯示工具數量，路徑圖畫成尚未接通', async (state, label) => {
+  ])('狀況 %s：顯示「%s」、不顯示工具數量', async (state, label) => {
     const { wrapper } = await openSettled({
       statuses: () => json({ backends: [{ ...STATUS_ONLINE, state, tool_count: null }] }),
     })
 
     expect(rowLabel(wrapper).text()).toBe(label)
     expect(wrapper.find('.row-meta').text()).toBe('')
-    expect(wrapper.find('.path').classes()).toContain('pending')
   })
 
   it('查不到狀況：每列顯示「無法檢查」，底下說明原因', async () => {
@@ -102,7 +134,7 @@ describe('HomeView', () => {
       backends: () => json({ backends: [] }),
       statuses: () => json({ backends: [] }),
     })
-    expect(wrapper.text()).toContain('還沒有後端。新增一個，客戶端才有工具可用。')
+    expect(wrapper.text()).toContain('還沒有後端。新增後，它的工具會出現在客戶端。')
   })
 
   const callsTo = (fetchMock: ReturnType<typeof backendApi>, path: string) =>
@@ -116,7 +148,24 @@ describe('HomeView', () => {
     expect(row.text()).toContain('Claude')
     expect(row.text()).toContain('claude.ai')
     expect(row.text()).toContain('最後換發')
-    expect(row.text()).toContain(new Date(CLIENT.last_issued_at * 1000).toLocaleString('zh-TW', { hour12: false }))
+    expect(row.text()).toContain(shortDateTime(CLIENT.last_issued_at))
+    expect(wrapper.text()).toContain('換發 token 的時間，可以用來推估最近一次使用。')
+  })
+
+  it('兩張清單的列用同一組四欄，文字左右緣才會對齊', async () => {
+    const { wrapper } = await openSettled()
+
+    for (const row of [wrapper.find('.list:not(.clients) .row'), wrapper.find('.clients .row')]) {
+      expect(row.element.children).toHaveLength(4)
+      expect(row.find('.row-main').exists()).toBe(true)
+      expect(row.find('.row-side .row-label').exists()).toBe(true)
+      expect(row.find('.row-side .row-meta').exists()).toBe(true)
+    }
+  })
+
+  it('沒有客戶端時說明怎麼讓它出現', async () => {
+    const { wrapper } = await openSettled({ clients: () => json({ clients: [] }) })
+    expect(wrapper.text()).toContain('還沒有客戶端完成授權。在客戶端新增 connector 並核准後，會出現在這裡。')
   })
 
   it('載入後不會自動重抓：過了很久、回到分頁、重新連線、換頁回來都不會；也沒有更新按鈕', async () => {

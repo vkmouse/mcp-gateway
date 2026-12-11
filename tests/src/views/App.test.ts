@@ -20,7 +20,7 @@ describe('App', () => {
 
     const wrapper = mount(App, { global: { plugins: [router, [VueQueryPlugin, { queryClient: makeQueryClient() }]] } })
 
-    await vi.waitFor(() => expect(wrapper.find('main').text()).toContain('一個網址，連到所有工具'))
+    await vi.waitFor(() => expect(wrapper.find('main').text()).toContain('連線網址'))
     const brand = wrapper.find('header a')
     expect(brand.text()).toBe('mcp-gateway')
     expect(brand.attributes('href')).toBe('/')

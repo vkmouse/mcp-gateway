@@ -53,26 +53,7 @@ export function statusDetail(status: BackendStatus | undefined, statusError: str
     : `回應 ${status.latency_ms} ms，${status.tool_count} 個工具。`
 }
 
-/** 網址的主機部分；不是合法網址就原樣回傳（清單列只顯示得出這個）。 */
-export function hostOf(url: string): string {
-  try {
-    return new URL(url).host || url
-  } catch {
-    return url
-  }
-}
-
 /** 一批狀況裡最近的檢查時間（Unix 秒）；還沒有結果是 null。 */
 export function latestCheck(statuses: BackendStatus[] | undefined): number | null {
   return statuses?.length ? Math.max(...statuses.map((s) => s.checked_at)) : null
-}
-
-/** 檢查時間（Unix 秒）轉成當地時間 HH:MM:SS。 */
-export function checkedAtText(unixSeconds: number): string {
-  return new Date(unixSeconds * 1000).toLocaleTimeString('zh-TW', { hour12: false })
-}
-
-/** Unix 秒轉成當地日期時間。 */
-export function dateTimeText(unixSeconds: number): string {
-  return new Date(unixSeconds * 1000).toLocaleString('zh-TW', { hour12: false })
 }

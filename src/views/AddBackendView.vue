@@ -13,7 +13,7 @@ const submit = (value: NewBackend) => create.mutate(value, { onSuccess: () => ro
 
 <template>
   <section class="stack">
-    <RouterLink class="back" :to="{ name: 'home' }"><AppIcon name="chevron-left" />所有後端</RouterLink>
+    <RouterLink class="back" :to="{ name: 'home' }"><AppIcon name="chevron-left" />總覽</RouterLink>
 
     <div class="intro">
       <h1>新增後端</h1>
