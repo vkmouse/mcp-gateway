@@ -1,5 +1,9 @@
+import * as oauthAccessTokenRepository from '../repositories/oauthAccessTokenRepository'
 import * as oauthClientRepository from '../repositories/oauthClientRepository'
 import type { OAuthClientRow } from '../repositories/oauthClientRepository'
+import * as oauthCodeRepository from '../repositories/oauthCodeRepository'
+import * as oauthPendingRepository from '../repositories/oauthPendingRepository'
+import * as oauthRefreshTokenRepository from '../repositories/oauthRefreshTokenRepository'
 import { MAX_CLIENT_NAME_LENGTH, MAX_CLIENTS, MAX_REDIRECT_URIS, now } from '../utils/constants'
 import { OAuthError } from '../utils/errors'
 import { redirectAllowed } from '../utils/redirects'
@@ -39,6 +43,45 @@ export async function listClients(db: D1Database) {
   }))
 }
 
+/** 名稱裡的控制字元一律去掉，註冊與改名共用。 */
+const stripControlChars = (name: string) => name.replace(/[\u0000-\u001f\u007f]/g, '')
+
+export type RenameClientResult =
+  | { kind: 'ok'; client: Awaited<ReturnType<typeof listClients>>[number] }
+  | { kind: 'invalid'; message: string }
+  | { kind: 'not_found' }
+
+/** 管理介面改名。太長不截斷而是拒絕，避免使用者以為存了完整名稱。 */
+export async function renameClient(db: D1Database, clientId: string, input: unknown): Promise<RenameClientResult> {
+  const raw = isRecord(input) && typeof input.client_name === 'string' ? input.client_name : ''
+  const name = stripControlChars(raw).trim()
+  if (name === '') return { kind: 'invalid', message: '名稱不能是空的。' }
+  if (name.length > MAX_CLIENT_NAME_LENGTH) {
+    return { kind: 'invalid', message: `名稱最多 ${MAX_CLIENT_NAME_LENGTH} 個字。` }
+  }
+  const client = (await listClients(db)).find((c) => c.client_id === clientId)
+  if (!client) return { kind: 'not_found' }
+  await oauthClientRepository.updateOAuthClientName(db, clientId, name)
+  return { kind: 'ok', client: { ...client, client_name: name } }
+}
+
+/**
+ * 解除綁定：這個 client 的 token、授權碼、待核准請求全部刪掉，立即失效。
+ * 保留註冊資料，改過的名稱不會消失；要再使用必須重新授權。
+ */
+export async function unbindClient(db: D1Database, clientId: string): Promise<boolean> {
+  if (!(await oauthClientRepository.findOAuthClientById(db, clientId))) return false
+  await db.batch([
+    // 要靠 refresh token 表找 family，必須排在刪 refresh token 之前
+    oauthAccessTokenRepository.buildDeleteOAuthAccessTokensByClientStatement(db, clientId),
+    oauthRefreshTokenRepository.buildDeleteOAuthRefreshTokensByClientStatement(db, clientId),
+    oauthCodeRepository.buildDeleteOAuthCodesByClientStatement(db, clientId),
+    oauthPendingRepository.buildDeleteOAuthPendingByClientStatement(db, clientId),
+  ])
+  console.log(`[oauth] 解除綁定 client（${clientId}）`)
+  return true
+}
+
 /** 動態註冊（RFC 7591）。 */
 export async function registerClient(
   db: D1Database,
@@ -51,7 +94,7 @@ export async function registerClient(
   if (redirectUris.some((u) => !redirectAllowed(u))) {
     throw new OAuthError('invalid_redirect_uri', 'redirect_uri is not allowed by this server')
   }
-  const cleaned = (clientName ?? '').replace(/[\u0000-\u001f\u007f]/g, '').slice(0, MAX_CLIENT_NAME_LENGTH).trim()
+  const cleaned = stripControlChars(clientName ?? '').slice(0, MAX_CLIENT_NAME_LENGTH).trim()
   const name = cleaned === '' ? 'MCP client' : cleaned
 
   const t = now()

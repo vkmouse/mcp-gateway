@@ -46,3 +46,8 @@ export async function consumeOAuthCode(
     .first<OAuthCodeRow>()
   return row ?? null
 }
+
+/** 解除綁定用，跟其他表的同類操作放進同一個 db.batch()。 */
+export function buildDeleteOAuthCodesByClientStatement(db: D1Database, clientId: string): D1PreparedStatement {
+  return db.prepare('DELETE FROM oauth_codes WHERE client_id = ?').bind(clientId)
+}

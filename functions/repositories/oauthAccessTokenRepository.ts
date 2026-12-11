@@ -47,3 +47,18 @@ export async function findOAuthAccessTokenExpiresAt(
 export async function deleteOAuthAccessToken(db: D1Database, tokenHash: string): Promise<void> {
   await db.prepare('DELETE FROM oauth_access_tokens WHERE token_hash = ?').bind(tokenHash).run()
 }
+
+/**
+ * 解除綁定用：刪掉該 client 每一條授權鏈的 access token。
+ * 靠 refresh token 表找 family，所以 batch 裡要排在刪 refresh token 之前。
+ */
+export function buildDeleteOAuthAccessTokensByClientStatement(
+  db: D1Database,
+  clientId: string,
+): D1PreparedStatement {
+  return db
+    .prepare(
+      'DELETE FROM oauth_access_tokens WHERE family IN (SELECT family FROM oauth_refresh_tokens WHERE client_id = ?)',
+    )
+    .bind(clientId)
+}

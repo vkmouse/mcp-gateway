@@ -81,3 +81,7 @@ export async function insertOAuthClient(
     .bind(input.client_id, input.client_name, input.redirect_uris, input.created_at)
     .run()
 }
+
+export async function updateOAuthClientName(db: D1Database, clientId: string, clientName: string): Promise<void> {
+  await db.prepare('UPDATE oauth_clients SET client_name = ? WHERE client_id = ?').bind(clientName, clientId).run()
+}

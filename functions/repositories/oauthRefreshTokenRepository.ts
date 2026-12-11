@@ -91,3 +91,8 @@ export function buildDeleteOAuthRefreshTokensByFamilyStatement(
 ): D1PreparedStatement {
   return db.prepare('DELETE FROM oauth_refresh_tokens WHERE family = ?').bind(family)
 }
+
+/** 解除綁定用，跟其他表的同類操作放進同一個 db.batch()。 */
+export function buildDeleteOAuthRefreshTokensByClientStatement(db: D1Database, clientId: string): D1PreparedStatement {
+  return db.prepare('DELETE FROM oauth_refresh_tokens WHERE client_id = ?').bind(clientId)
+}
