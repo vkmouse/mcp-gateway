@@ -1,7 +1,11 @@
 # 管理介面重整計畫
 
-> 狀態：計畫已定，**尚未動程式**。照「實作步驟」由上往下做，每完成一步就勾選並在「進度紀錄」記一行，方便交接。
+> 狀態：步驟 0–4 已完成並推送；步驟 5 起進行中（看第 4 節的勾選）。照「實作步驟」由上往下做，每完成一步就勾選、在「進度紀錄」記一行、commit 並推送，方便交接。
 > 起點：commit `640a409`，`npx vitest run` 57 個檔案、875 個測試全過。
+>
+> 作業規則（第二輪起）：
+> - 每完成一個步驟就 commit 並推送；推送一律用 `env -u GITHUB_TOKEN -u GH_TOKEN git push`。
+> - 畫面驗證用 browser 工具（`browser_navigate` / `browser_screenshot` / `browser_snapshot`）實際開頁面截圖，不用 Playwright 腳本。本機沒有 Cloudflare Access，所以用 `scripts/ui-stub.mjs`（步驟 5 新增）提供假資料：`npm run build-only && node scripts/ui-stub.mjs`，開 `http://127.0.0.1:11002`，登入頁隨便填 Client ID / Secret。
 
 ## 1. 目標
 
@@ -12,6 +16,7 @@
 5. 移除「資料不會自動更新。」與「更新」按鈕，要看最新資料就重新整理頁面。
 6. 複製網址改成整塊可點、有回饋的設計。
 7. 改寫所有偏 AI 腔調的說明文字。
+8. 首頁的客戶端清單可以**改名**與**解除綁定**（2.7）。
 
 ## 2. 已決定的事項
 
@@ -128,7 +133,7 @@ grep -rniE "frontend|前端|AI 助理" --exclude-dir={node_modules,.git,dist,.wr
 改法：
 
 - `.row` 改成 CSS grid：`grid-template-columns: 1.25rem minmax(0, 1fr) auto 1.25rem`。**每一種列**（後端、客戶端、空狀態、錯誤、骨架）都佔滿四格，沒有東西的格子放空的 `<span>`，兩張清單的文字左緣、右緣就會一致。
-- 客戶端列的第一格放 `AppIcon name="client"`（新增圖示：一個視窗外框，muted 色），第四格留空。
+- 客戶端列的第一格放 `AppIcon name="client"`（新增圖示：一個視窗外框，muted 色），第四格放右箭頭（整列可點，開啟 2.7 的設定對話框），和後端列同一個結構。
 - 右側一律「主要資訊在上（`.row-label`），補充在下（`.row-meta`）」。客戶端列：上＝時間，下＝「最後換發」。
 - 時間改短格式：今天顯示「今天 14:02」，今年顯示「12/11 14:02」，其他顯示「2025/12/11」。放在 `utils/backendMessages.ts`，改名為 `utils/format.ts`（狀態文字另留在 `backendMessages.ts`）。
 - `.group-head` 用 `align-items: center`；「新增後端」改成次要尺寸 `.button-compact`（高 40px、左右 1rem），h2 的 line-height 設成 40px，兩者中線對齊。
@@ -157,7 +162,7 @@ grep -rniE "frontend|前端|AI 助理" --exclude-dir={node_modules,.git,dist,.wr
 
 客戶端
 ┌────────────────────────────────────────────┐
-│ ▢  Claude            今天 14:02            │
+│ ▢  Claude            今天 14:02         ›  │  ← 整列可點，開啟「客戶端設定」
 │    claude.ai         最後換發              │
 └────────────────────────────────────────────┘
 換發 token 的時間，可以用來推估最近一次使用。
@@ -209,6 +214,43 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 - 新 composable：`useBackendTools(name)`，查詢鍵 `['backend-tools', name]`，同樣只載入一次；編輯或刪除後端後一併 reset。
 - 停用 / 啟用按鈕文字改成「停用後端」「啟用後端」。
 
+### 2.7 客戶端管理（改名、解除綁定）
+
+#### 解除綁定的語意
+
+使用者原本的想法是「只把 refresh token 拿掉，下次 refresh 就不能用了」。這樣不夠，原因與決定如下：
+
+| 問題 | 只刪 refresh token | 本計畫的做法 |
+|---|---|---|
+| 已發出的 access token（效期 `ACCESS_TTL` = 1 小時） | 仍然有效，客戶端最多還能再用 1 小時，使用者按了「解除綁定」卻沒有馬上斷 | 一併刪除，**立即失效** |
+| 一個客戶端有多條授權鏈（family）：重複授權、多裝置 | 只刪最新那條會留下舊的 | 刪掉該 `client_id` 底下**所有** family |
+| 還沒用掉的授權碼、待核准的授權請求 | 解除後仍可能被換成新 token | 一併刪除 |
+| `oauth_clients` 那一列要不要刪 | — | **保留**。客戶端想再用，必須走一次授權並由使用者在核准頁按同意；若刪掉，客戶端手上的 `client_id` 變成「未知」，行為取決於各客戶端有沒有照規格重新註冊，不可靠。保留還能讓改過的名稱不會消失 |
+
+解除綁定後，客戶端不再出現在清單（清單只列有有效 refresh token 的客戶端），要再連線就重新授權，之後會重新出現在清單。
+
+不新增資料表、不改 schema。
+
+#### API
+
+| 方法與路徑 | 內容 | 回應 |
+|---|---|---|
+| `PUT /api/clients/<client_id>` | `{ "client_name": "..." }` | 200 `{ client: { client_id, client_name, redirect_uri, last_issued_at } }`；400 名稱不合法（空白、超過 `MAX_CLIENT_NAME_LENGTH`，訊息為中文）；404 不存在 |
+| `DELETE /api/clients/<client_id>` | 無 | 200 `{ "status": "unbound" }`；404 不存在 |
+
+- 兩個都要登入（沿用 `_middleware.ts`）、同源檢查、PUT 用 `readAdminJson`，與後端管理一致。
+- 名稱清理規則與註冊（`registerClient`）相同：去掉控制字元、前後空白；但**超過長度不截斷，直接回 400**，避免使用者以為存了完整名稱。
+- 檔案：`functions/api/clients/[id].ts`；service `renameClient`、`unbindClient`（`oauthClientService.ts`）；repository 新增 `updateOAuthClientName`（`UPDATE … RETURNING`）、`buildDeleteOAuthAccessTokensByClientStatement`（`WHERE family IN (SELECT family FROM oauth_refresh_tokens WHERE client_id = ?)`）、`buildDeleteOAuthRefreshTokensByClientStatement`、`buildDeleteOAuthCodesByClientStatement`、`buildDeleteOAuthPendingByClientStatement`；解除綁定把這四條放進同一個 `db.batch()`，**access token 那條要排在 refresh token 之前**（它要靠 refresh token 表找 family）。
+- 清單的 `last_issued_at` 在改名後不變。
+
+#### 介面
+
+- 客戶端列是整列的 `<button>`（取代 `<div>`），點下去開 `ClientDialog.vue`（原生 `<dialog>`，沿用 `ConfirmDialog` 的開關與 Esc 規則）。
+- 對話框內容：標題「客戶端設定」；一個「名稱」欄位（預設帶目前名稱，`maxlength` 與伺服器相同，說明「顯示在這個頁面與授權核准頁。」）；唯讀的一行「來源 claude.ai · 最後換發 今天 14:02」；按鈕「儲存」「取消」；分隔線下方是「解除綁定」區塊（說明＋按鈕），和後端內頁的刪除區同一種樣式。
+- 名稱沒改或空白時「儲存」停用。儲存成功關閉對話框，清單重查。失敗訊息顯示在按鈕上方，對話框不關。
+- 按「解除綁定」開 `ConfirmDialog`（疊在上面）：標題「解除「x」的綁定？」，內文見第 3 節。成功後兩個對話框都關閉，清單重查，該列消失。
+- 查詢：`useClientActions()`（`rename`、`unbind` 兩個 mutation），成功後 `refetchQueries(['clients'])`。
+
 ## 3. 文案
 
 | 位置 | 舊 | 新 |
@@ -244,6 +286,11 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 | `approveMessages.ts` | 找不到這個 client…／client 提供的 redirect_uri… | 找不到這個客戶端…／客戶端提供的 redirect_uri… |
 | 連線路徑圖 | AI 助理 → 雲端入口 → 後端工具 | 客戶端 → gateway → 後端 |
 | 登入頁 | 輸入 Cloudflare Access 的 Service Token。 | 使用 Cloudflare Access 的 Service Token 登入。 |
+| 客戶端對話框標題 | （新增） | 客戶端設定 |
+| 名稱欄說明 | （新增） | 顯示在這個頁面與授權核准頁。 |
+| 解除綁定區 | （新增） | 標題「解除綁定」／說明「客戶端會立即失去連線，要再使用必須重新授權。」 |
+| 解除綁定確認 | （新增） | 解除「x」的綁定？ / x 的授權會立即失效，它無法再使用任何工具。要再使用時，必須在客戶端重新授權，並在核准頁按同意。 |
+| 名稱不合法 | （新增） | 名稱不能是空的。／名稱最多 100 個字。 |
 
 原則：說明只講「會發生什麼／要做什麼」，不用「即可」「只要」「一個…連到所有…」這類宣傳句；錯誤訊息說明原因與下一步。
 
@@ -256,20 +303,22 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 - [x] **2. 管理介面改名**：`Frontend` 型別 → `Client`；`fetchFrontends` → `fetchClients`；`useFrontends.ts` → `useClients.ts`（`useClientList`）；`FrontendRow.vue` → `ClientRow.vue`；測試 `FRONTEND` → `CLIENT`、`/api/frontends` → `/api/clients`；`useBackends.ts` 的 `client` → `queryClient`；介面文字裡的 `client` 與「AI 助理」改「客戶端」。
 - [x] **3. 移除手動更新**：依 2.3。改寫 `HomeView.test.ts` 的「只有按更新才重抓」為「載入後不會自動重抓（過了很久、回到分頁、重新連線、換頁回來）」，並刪掉按更新的部分。
 - [x] **4. 工具清單 API**：依 2.2，含 service、route、測試（新鮮快取、過期重抓成功、重抓失敗回 stale、從沒抓過、後端不存在 404、停用仍回快取）。
-- [ ] **5. 色票、Logo、favicon**：依 2.4、2.5 改 `style.css` 的 token、新增 `BrandMark.vue`、`favicon.svg`，更新 `App.vue` 與 `App.test.ts`。
+- [ ] **5. 色票、Logo、favicon、驗證用假資料伺服器**：依 2.4、2.5 改 `style.css` 的 token、新增 `BrandMark.vue`、`favicon.svg`，更新 `App.vue` 與 `App.test.ts`；新增 `scripts/ui-stub.mjs`（只靠 Node 內建模組：提供 `dist/client` 靜態檔，並用假資料回應 `/api/auth/login`、`/api/backends`、`/api/backends/status`、`/api/backends/<name>/tools`、`/api/clients`，PUT / DELETE 會真的改記憶體裡的資料，埠 11002）。用 browser 工具截圖確認。
 - [ ] **6. 清單與首頁版面**：依 2.6 改 `.row` grid、客戶端列、`.group-head`、返回連結；新增 `EndpointCopy.vue` 取代 `CopyField.vue`（刪除舊檔）；首頁移除 `ConnectionPath`；新增 `.visually-hidden`、`.button-compact`、`AppIcon` 的 `client`、`copy`、`check` 圖示。
-- [ ] **7. 後端內頁工具區塊**：`useBackendTools`、工具清單各狀態、篩選框；新增 `tests/src/views/BackendView.test.ts` 的對應案例（列出帶前綴的名稱、說明、空／未取得／stale／停用）。
-- [ ] **8. 文案**：依第 3 節逐項替換，同步改測試裡比對的字串。
-- [ ] **9. 文件**：`docs/design.md`（§3、§4 檔案表、§7 客戶端清單說明、API 表）、`docs/auth.md`、`README.md` 依 2.1 改寫，並加入 `GET /api/backends/<name>/tools` 與 `GET /api/clients`。
-- [ ] **10. 收尾驗證**：
+- [ ] **7. 客戶端 API（改名、解除綁定）**：依 2.7 的 API 與語意，含 repository、service、route 與測試（改名成功／空白／過長／不存在；解除綁定後 access token 立即不能用、refresh 不能換、授權碼與待核准請求被清掉、保留 `oauth_clients`、不影響其他客戶端、可重新授權；同源檢查；未登入 401）。
+- [ ] **8. 客戶端管理介面**：依 2.7 的介面，`ClientDialog.vue`、`useClientActions`、`api.ts` 的 `renameClient` / `unbindClient`、`ClientRow` 改成按鈕；`HomeView.test.ts` 加案例（開對話框、改名、沒改不能存、失敗訊息、解除綁定確認與取消、成功後該列消失、Esc 關閉）。用 browser 工具實際操作並截圖。
+- [ ] **9. 後端內頁工具區塊**：`useBackendTools`、工具清單各狀態、篩選框；新增 `tests/src/views/BackendView.test.ts` 的對應案例（列出帶前綴的名稱、說明、空／未取得／stale／停用）。
+- [ ] **10. 文案**：依第 3 節逐項替換，同步改測試裡比對的字串。
+- [ ] **11. 文件**：`docs/design.md`（§3、§4 檔案表、§7 客戶端清單說明、API 表）、`docs/auth.md`、`README.md` 依 2.1 改寫，並加入 `GET /api/backends/<name>/tools`、`GET /api/clients`、`PUT` / `DELETE /api/clients/<client_id>`，以及解除綁定的語意（2.7）。
+- [ ] **12. 收尾驗證**：
   - 2.1 的 grep 結果為空。
   - `npm run build`、`npx vitest run` 全過。
-  - 截圖比對 `/tmp/ui-before/`：淺色、深色、寬 375px 三種；鍵盤 Tab 走一次，焦點環都看得到；兩張清單的文字左右緣對齊。
+  - 用 browser 工具截圖：淺色、深色（用 `browser_navigate` 開頁後以系統設定切換，若工具無法切換就在報告註明）、寬 375px 三種；鍵盤 Tab 走一次，焦點環都看得到；兩張清單的文字左右緣對齊；客戶端對話框與解除綁定確認都截一張。
   - 重新讀一次 frontend-design 的「Restraint and self-critique」，拿掉一個不必要的裝飾。
 
 ## 5. 不在範圍內
 
-- 不改 MCP 協定、OAuth、後端管理的行為。
+- 不改 MCP 協定、OAuth 授權流程、後端管理的行為（客戶端的改名與解除綁定是新增的管理操作，不改流程本身）。
 - 不加自動輪詢或即時更新。
 - 不改「後端」這個名詞。
 
@@ -283,3 +332,4 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 | 2026-12-11 | 2 | 管理介面改名，介面文字 client、AI 助理 → 客戶端 | 8d00985 |
 | 2026-12-11 | 3 | 移除更新按鈕；manualQuery → queryDefaults（LOAD_ONCE）；清單讀取失敗改提示重新整理 | adddc4b |
 | 2026-12-11 | 4 | GET /api/backends/<name>/tools；wrangler pages dev 實測路由與 [name].ts 不衝突 | e208b08 |
+| 2026-12-11 | 計畫（第二輪） | 新增 2.7 客戶端改名與解除綁定、作業規則（每步推送、browser 工具驗證）、步驟重新編號 5–12 | （本 commit） |
