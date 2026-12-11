@@ -45,20 +45,32 @@ async function refetch(cfg: Config, db: D1Database, backend: BackendRow, at: num
   return tools
 }
 
+interface Resolved {
+  tools: unknown[]
+  ttlMs: number
+  /** 這份清單向後端取得的時間（Unix 秒）。 */
+  fetchedAt: number
+  /** 重抓失敗、用的是舊快取。 */
+  stale: boolean
+}
+
+/** 單一後端的取用規則：快取新鮮就用；過期就重抓；重抓失敗用舊快取；都沒有回 null。 */
 async function resolveOne(
   cfg: Config,
   db: D1Database,
   backend: BackendRow,
   cached: CachedTools | null,
   at: number,
-): Promise<BackendTools | null> {
+): Promise<Resolved | null> {
   if (cached) {
     const ageMs = (at - cached.fetchedAt) * 1000
-    if (ageMs < cfg.toolsFreshMs) return { backend: backend.name, tools: cached.tools, ttlMs: cfg.toolsFreshMs - ageMs }
+    if (ageMs < cfg.toolsFreshMs) {
+      return { tools: cached.tools, ttlMs: cfg.toolsFreshMs - ageMs, fetchedAt: cached.fetchedAt, stale: false }
+    }
   }
   const fresh = await refetch(cfg, db, backend, at)
-  if (fresh) return { backend: backend.name, tools: fresh, ttlMs: cfg.toolsFreshMs }
-  if (cached) return { backend: backend.name, tools: cached.tools, ttlMs: STALE_RETRY_MS }
+  if (fresh) return { tools: fresh, ttlMs: cfg.toolsFreshMs, fetchedAt: at, stale: false }
+  if (cached) return { tools: cached.tools, ttlMs: STALE_RETRY_MS, fetchedAt: cached.fetchedAt, stale: true }
   return null
 }
 
@@ -70,8 +82,53 @@ export async function getBackendTools(cfg: Config, db: D1Database, backends: Bac
   if (backends.length === 0) return []
   const t = now()
   const caches = new Map((await toolCacheRepository.listToolCaches(db)).map((row) => [row.backend_name, row]))
-  const results = await Promise.all(backends.map((b) => resolveOne(cfg, db, b, parseCache(caches.get(b.name)), t)))
+  const results = await Promise.all(
+    backends.map(async (b): Promise<BackendTools | null> => {
+      const r = await resolveOne(cfg, db, b, parseCache(caches.get(b.name)), t)
+      return r && { backend: b.name, tools: r.tools, ttlMs: r.ttlMs }
+    }),
+  )
   return results.filter((r): r is BackendTools => r !== null)
+}
+
+export interface ToolSummary {
+  name: string
+  title?: string
+  description?: string
+}
+
+export interface BackendToolList {
+  tools: ToolSummary[]
+  /** 這份清單向後端取得的時間（Unix 秒）；從沒取得過為 null。 */
+  fetchedAt: number | null
+  /** 這次重抓失敗、回的是舊快取。 */
+  stale: boolean
+}
+
+/** 只留管理介面要顯示的欄位；沒有合法名稱的定義略過。 */
+function summarize(tool: unknown): ToolSummary | null {
+  if (typeof tool !== 'object' || tool === null) return null
+  const t = tool as Record<string, unknown>
+  if (typeof t.name !== 'string' || t.name === '') return null
+  const out: ToolSummary = { name: t.name }
+  if (typeof t.title === 'string' && t.title !== '') out.title = t.title
+  if (typeof t.description === 'string' && t.description !== '') out.description = t.description
+  return out
+}
+
+/**
+ * 管理介面的後端內頁用：單一後端的工具清單，規則與 tools/list 相同（快取新鮮就用、過期重抓並寫回、
+ * 失敗用舊快取）。停用的後端也照樣回，讓人看得到它有哪些工具。從沒取得過且這次也抓不到時回空清單。
+ */
+export async function getToolsForBackend(cfg: Config, db: D1Database, backend: BackendRow): Promise<BackendToolList> {
+  const cached = parseCache(await toolCacheRepository.findToolCache(db, backend.name))
+  const r = await resolveOne(cfg, db, backend, cached, now())
+  if (!r) return { tools: [], fetchedAt: null, stale: false }
+  return {
+    tools: r.tools.map(summarize).filter((t): t is ToolSummary => t !== null),
+    fetchedAt: r.fetchedAt,
+    stale: r.stale,
+  }
 }
 
 /**
