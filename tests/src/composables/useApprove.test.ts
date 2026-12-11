@@ -107,7 +107,7 @@ describe('useApprove', () => {
       })
 
       it('請求已過期或被處理過', async () => {
-        expect(await failWith(() => json({}, 410))).toBe('這個授權請求已經過期或被處理過，請回到 client 重新發起授權。')
+        expect(await failWith(() => json({}, 410))).toBe('這個授權請求已經過期或被處理過，請回到客戶端重新發起授權。')
       })
 
       it('伺服器錯誤：顯示錯誤訊息', async () => {

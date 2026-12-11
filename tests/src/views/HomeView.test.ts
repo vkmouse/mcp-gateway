@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-utils'
 
-import { BACKEND, backendApi, FRONTEND, json, openPage, STATUS_ONLINE } from '../helpers'
+import { BACKEND, backendApi, CLIENT, json, openPage, STATUS_ONLINE } from '../helpers'
 
 enableAutoUnmount(afterEach)
 
@@ -106,21 +106,21 @@ describe('HomeView', () => {
       backends: () => json({ backends: [] }),
       statuses: () => json({ backends: [] }),
     })
-    expect(wrapper.text()).toContain('還沒有後端。新增一個，AI 助理才有工具可用。')
+    expect(wrapper.text()).toContain('還沒有後端。新增一個，客戶端才有工具可用。')
   })
 
   const callsTo = (fetchMock: ReturnType<typeof backendApi>, path: string) =>
     fetchMock.mock.calls.filter(([url]) => url === path).length
-  const PATHS = ['/api/backends', '/api/backends/status', '/api/frontends']
+  const PATHS = ['/api/backends', '/api/backends/status', '/api/clients']
 
-  it('前端清單：顯示名稱、回呼主機與最後換發時間', async () => {
+  it('客戶端清單：顯示名稱、回呼主機與最後換發時間', async () => {
     const { wrapper } = await openSettled()
 
-    const row = wrapper.find('.frontends .row')
+    const row = wrapper.find('.clients .row')
     expect(row.text()).toContain('Claude')
     expect(row.text()).toContain('claude.ai')
     expect(row.text()).toContain('最後換發')
-    expect(row.text()).toContain(new Date(FRONTEND.last_issued_at * 1000).toLocaleString('zh-TW', { hour12: false }))
+    expect(row.text()).toContain(new Date(CLIENT.last_issued_at * 1000).toLocaleString('zh-TW', { hour12: false }))
   })
 
   it('只有按「更新」才重抓：過了很久、回到分頁、重新連線、換頁回來都不會', async () => {

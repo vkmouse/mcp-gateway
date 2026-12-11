@@ -33,13 +33,13 @@ export function useBackendList() {
  * 只做寫入，不會啟動任何查詢，所以不需要清單的頁面（例如新增頁）不會白白去探測每個後端。
  */
 export function useBackendActions() {
-  const client = useQueryClient()
+  const queryClient = useQueryClient()
 
   /** 設定一變，清單與狀況都要重查；舊的狀況直接丟掉，避免顯示改設定前的結果。 */
   async function reload() {
     // 重新檢查要逐一連後端，可能很久：放到背景去，不讓「儲存」按鈕等它
-    void client.resetQueries({ queryKey: STATUS_KEY })
-    await client.refetchQueries({ queryKey: BACKENDS_KEY })
+    void queryClient.resetQueries({ queryKey: STATUS_KEY })
+    await queryClient.refetchQueries({ queryKey: BACKENDS_KEY })
   }
 
   const create = useMutation({ mutationFn: (input: NewBackend) => createBackend(input), onSuccess: reload })

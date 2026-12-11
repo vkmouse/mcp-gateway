@@ -4,29 +4,29 @@ import AppIcon from '../components/AppIcon.vue'
 import BackendRow from '../components/BackendRow.vue'
 import ConnectionPath from '../components/ConnectionPath.vue'
 import CopyField from '../components/CopyField.vue'
-import FrontendRow from '../components/FrontendRow.vue'
+import ClientRow from '../components/ClientRow.vue'
 import StatusMark from '../components/StatusMark.vue'
 import { useBackendList } from '../composables/useBackends'
-import { useFrontendList } from '../composables/useFrontends'
+import { useClientList } from '../composables/useClients'
 import { checkedAtText, latestCheck } from '../utils/backendMessages'
 
 const endpoint = `${window.location.origin}/mcp`
 
 const { backends, loading, loadError, reloadList, listFetching, statuses, checking, statusError, refresh } = useBackendList()
 const {
-  frontends,
-  loading: frontendsLoading,
-  fetching: frontendsFetching,
-  loadError: frontendsError,
-  refresh: refreshFrontends,
-} = useFrontendList()
+  clients,
+  loading: clientsLoading,
+  fetching: clientsFetching,
+  loadError: clientsError,
+  refresh: refreshClients,
+} = useClientList()
 
-const updating = computed(() => listFetching.value || checking.value || frontendsFetching.value)
+const updating = computed(() => listFetching.value || checking.value || clientsFetching.value)
 // 前端與後端一起更新
 function update() {
   void reloadList()
   void refresh()
-  void refreshFrontends()
+  void refreshClients()
 }
 
 // 至少一個後端確認在線才畫成接通
@@ -38,7 +38,7 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
 
 <template>
   <section class="stack">
-    <ConnectionPath from="AI 助理" :pending="!connected" />
+    <ConnectionPath from="客戶端" :pending="!connected" />
 
     <div class="intro">
       <h1>一個網址，連到所有工具</h1>
@@ -84,7 +84,7 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
 
         <div v-else-if="!backends?.length" class="row">
           <StatusMark tone="off" />
-          <p class="row-main muted">還沒有後端。新增一個，AI 助理才有工具可用。</p>
+          <p class="row-main muted">還沒有後端。新增一個，客戶端才有工具可用。</p>
         </div>
 
         <BackendRow
@@ -104,27 +104,27 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
       </p>
     </section>
 
-    <section class="group" aria-labelledby="frontends-title">
-      <h2 id="frontends-title" class="group-title">前端</h2>
+    <section class="group" aria-labelledby="clients-title">
+      <h2 id="clients-title" class="group-title">客戶端</h2>
 
-      <div class="card list frontends" :aria-busy="frontendsLoading">
-        <div v-if="frontendsLoading" class="row is-skeleton" aria-hidden="true">
+      <div class="card list clients" :aria-busy="clientsLoading">
+        <div v-if="clientsLoading" class="row is-skeleton" aria-hidden="true">
           <span class="row-main">
             <span class="skeleton" style="width: 38%"></span>
             <span class="skeleton" style="width: 62%; height: 0.75rem"></span>
           </span>
         </div>
 
-        <div v-else-if="frontendsError" class="row" role="alert">
+        <div v-else-if="clientsError" class="row" role="alert">
           <StatusMark tone="bad" />
-          <p class="row-main error">{{ frontendsError }}</p>
+          <p class="row-main error">{{ clientsError }}</p>
         </div>
 
-        <div v-else-if="!frontends?.length" class="row">
-          <p class="row-main muted">還沒有前端連進來。</p>
+        <div v-else-if="!clients?.length" class="row">
+          <p class="row-main muted">還沒有客戶端連進來。</p>
         </div>
 
-        <FrontendRow v-for="frontend in frontends" v-else :key="frontend.client_id" :frontend="frontend" />
+        <ClientRow v-for="client in clients" v-else :key="client.client_id" :client="client" />
       </div>
 
       <p class="hint">時間是客戶端最後一次換發 token 的時間，只能大概看出何時用過。</p>

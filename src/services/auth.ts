@@ -1,4 +1,4 @@
-/** Cloudflare Access（Service Token）的前端登入流程。 */
+/** Cloudflare Access（Service Token）的管理介面登入流程。 */
 const CLIENT_ID_KEY = 'CF_ACCESS_CLIENT_ID'
 const CLIENT_SECRET_KEY = 'CF_ACCESS_CLIENT_SECRET'
 

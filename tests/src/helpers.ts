@@ -49,7 +49,7 @@ export const STATUS_ONLINE = {
   checked_at: 1_796_644_800,
 }
 
-export const FRONTEND = {
+export const CLIENT = {
   client_id: 'client-1',
   client_name: 'Claude',
   redirect_uri: 'https://claude.ai/api/mcp/auth_callback',
@@ -61,7 +61,7 @@ export function backendApi(
   opts: {
     backends?: () => Response
     statuses?: () => Response | Promise<Response>
-    frontends?: () => Response
+    clients?: () => Response
     write?: () => Response
   } = {},
 ) {
@@ -69,7 +69,7 @@ export function backendApi(
     if (init?.method) return (opts.write ?? (() => json({})))()
     if (url === '/api/backends') return (opts.backends ?? (() => json({ backends: [BACKEND] })))()
     if (url === '/api/backends/status') return (opts.statuses ?? (() => json({ backends: [STATUS_ONLINE] })))()
-    if (url === '/api/frontends') return (opts.frontends ?? (() => json({ frontends: [FRONTEND] })))()
+    if (url === '/api/clients') return (opts.clients ?? (() => json({ clients: [CLIENT] })))()
     throw new Error(`未預期的請求：${url}`)
   })
 }

@@ -50,8 +50,8 @@ export interface BackendChanges {
   enabled?: boolean
 }
 
-/** GET /api/frontends 裡的一筆：授權中的 AI 助理。 */
-export interface Frontend {
+/** GET /api/clients 裡的一筆：授權中的客戶端。 */
+export interface Client {
   client_id: string
   client_name: string
   redirect_uri: string

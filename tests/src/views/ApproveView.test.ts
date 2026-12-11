@@ -37,8 +37,8 @@ describe('ApproveView', () => {
 
   describe('不可信的授權請求（?error=）', () => {
     it.each([
-      ['unknown_client', '找不到這個 client，請回到 client 重新連線。'],
-      ['bad_redirect', 'client 提供的 redirect_uri 沒有註冊過，已拒絕。'],
+      ['unknown_client', '找不到這個客戶端，請回到客戶端重新連線。'],
+      ['bad_redirect', '客戶端提供的 redirect_uri 沒有註冊過，已拒絕。'],
       ['state_too_long', '授權請求的 state 太長，已拒絕。'],
       ['too_many_pending', '目前待核准的請求太多，請稍後再試。'],
     ])('錯誤碼 %s 顯示對應的說明', async (code, text) => {
@@ -66,11 +66,11 @@ describe('ApproveView', () => {
       ['完全沒有 query', ''],
       ['rid 是空的', '?rid='],
       ['rid 重複出現（會變成陣列）', '?rid=a&rid=b'],
-    ])('%s → 提示從 client 發起連線，不發出任何請求', async (_label, query) => {
+    ])('%s → 提示從客戶端發起連線，不發出任何請求', async (_label, query) => {
       const fetchMock = approveApi()
       const wrapper = await open(query)
 
-      expect(problem(wrapper).text()).toBe('缺少授權請求編號，請從 client 發起連線。')
+      expect(problem(wrapper).text()).toBe('缺少授權請求編號，請從客戶端發起連線。')
       expect(fetchMock).not.toHaveBeenCalled()
     })
   })
@@ -83,7 +83,7 @@ describe('ApproveView', () => {
       expect(wrapper.find('form').exists()).toBe(false)
     })
 
-    it('載入完成後顯示 client 名稱、導向的主機與完整網址、提醒與核准表單', async () => {
+    it('載入完成後顯示客戶端名稱、導向的主機與完整網址、提醒與核准表單', async () => {
       const { wrapper } = await openForm()
 
       expect(wrapper.find('h1').text()).toBe(`讓 ${PENDING.client_name} 使用你的工具？`)
@@ -98,7 +98,7 @@ describe('ApproveView', () => {
       const wrapper = await open('?rid=rid1')
       await vi.waitFor(() => expect(problem(wrapper).exists()).toBe(true))
 
-      expect(problem(wrapper).text()).toBe('這個授權請求不存在或已過期，請回到 client 重新發起授權。')
+      expect(problem(wrapper).text()).toBe('這個授權請求不存在或已過期，請回到客戶端重新發起授權。')
       expect(wrapper.find('form').exists()).toBe(false)
     })
 

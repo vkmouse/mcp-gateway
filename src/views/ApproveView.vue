@@ -16,8 +16,8 @@ const approve = rid.value ? useApprove(rid.value) : null
 /** 不能繼續核准的原因；null 代表可以（或還在載入）。 */
 const problem = computed(() => {
   if (errorCode.value) return fatalText(errorCode.value)
-  if (!approve) return '缺少授權請求編號，請從 client 發起連線。'
-  if (approve.expired.value) return '這個授權請求不存在或已過期，請回到 client 重新發起授權。'
+  if (!approve) return '缺少授權請求編號，請從客戶端發起連線。'
+  if (approve.expired.value) return '這個授權請求不存在或已過期，請回到客戶端重新發起授權。'
   return approve.loadError.value
 })
 </script>
@@ -30,7 +30,7 @@ const problem = computed(() => {
     </div>
 
     <template v-else-if="approve">
-      <ConnectionPath :from="approve.view.value?.client_name ?? 'AI 助理'" pending />
+      <ConnectionPath :from="approve.view.value?.client_name ?? '客戶端'" pending />
 
       <template v-if="approve.view.value">
         <div class="intro">

@@ -60,7 +60,7 @@ const confirmRemove = () => remove.mutate(props.name, { onSuccess: home })
     <template v-else>
       <div class="intro">
         <h1>{{ backend.name }}</h1>
-        <p class="muted">AI 助理看到的工具名稱會以 <code>{{ backend.name }}__</code> 開頭。</p>
+        <p class="muted">客戶端看到的工具名稱會以 <code>{{ backend.name }}__</code> 開頭。</p>
       </div>
 
       <div class="card">

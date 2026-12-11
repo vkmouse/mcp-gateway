@@ -1,10 +1,10 @@
 <script setup lang="ts">
-/** 連線路徑圖：發起端 → 雲端入口 → 後端工具。pending 為 true 時，最後一段畫成尚未接通。 */
+/** 連線路徑圖：發起端 → gateway → 後端工具。pending 為 true 時，最後一段畫成尚未接通。 */
 defineProps<{ from: string; pending?: boolean }>()
 </script>
 
 <template>
-  <div class="path" :class="{ pending }" role="img" :aria-label="`${from} 經雲端入口連到後端工具${pending ? '（尚未接通）' : ''}`">
+  <div class="path" :class="{ pending }" role="img" :aria-label="`${from} 經gateway連到後端工具${pending ? '（尚未接通）' : ''}`">
     <div class="node">
       <div class="dot">
         <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" /></svg>
@@ -16,7 +16,7 @@ defineProps<{ from: string; pending?: boolean }>()
       <div class="dot">
         <svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z" /></svg>
       </div>
-      <div class="name">雲端入口</div>
+      <div class="name">gateway</div>
     </div>
     <div class="link last"></div>
     <div class="node">
