@@ -4,13 +4,30 @@ import AppIcon from '../components/AppIcon.vue'
 import BackendRow from '../components/BackendRow.vue'
 import ConnectionPath from '../components/ConnectionPath.vue'
 import CopyField from '../components/CopyField.vue'
+import FrontendRow from '../components/FrontendRow.vue'
 import StatusMark from '../components/StatusMark.vue'
-import { STATUS_REFRESH_MS, useBackendList } from '../composables/useBackends'
+import { useBackendList } from '../composables/useBackends'
+import { useFrontendList } from '../composables/useFrontends'
 import { checkedAtText, latestCheck } from '../utils/backendMessages'
 
 const endpoint = `${window.location.origin}/mcp`
 
-const { backends, loading, loadError, reloadList, statuses, checking, statusError, refresh } = useBackendList()
+const { backends, loading, loadError, reloadList, listFetching, statuses, checking, statusError, refresh } = useBackendList()
+const {
+  frontends,
+  loading: frontendsLoading,
+  fetching: frontendsFetching,
+  loadError: frontendsError,
+  refresh: refreshFrontends,
+} = useFrontendList()
+
+const updating = computed(() => listFetching.value || checking.value || frontendsFetching.value)
+// 前端與後端一起更新
+function update() {
+  void reloadList()
+  void refresh()
+  void refreshFrontends()
+}
 
 // 至少一個後端確認在線才畫成接通
 const connected = computed(() => !statusError.value && !!statuses.value?.some((s) => s.state === 'online'))
@@ -30,6 +47,13 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
 
     <CopyField label="MCP 網址" :value="endpoint" />
 
+    <div class="toolbar">
+      <p class="hint">資料不會自動更新。</p>
+      <button type="button" class="button update" :disabled="updating" @click="update">
+        <AppIcon name="refresh" />{{ updating ? '更新中…' : '更新' }}
+      </button>
+    </div>
+
     <section class="group" aria-labelledby="backends-title">
       <div class="group-head">
         <h2 id="backends-title" class="group-title">
@@ -37,9 +61,6 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
           <span v-if="onlineCount !== null && backends?.length" class="hint">{{ onlineCount }} / {{ backends.length }} 已連線</span>
         </h2>
         <div class="group-actions">
-          <button type="button" class="button icon-button" aria-label="重新檢查" title="重新檢查" :disabled="checking" @click="refresh()">
-            <AppIcon name="refresh" />
-          </button>
           <RouterLink class="button button-primary" :to="{ name: 'backend-new' }">新增後端</RouterLink>
         </div>
       </div>
@@ -79,13 +100,48 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
       <p class="hint foot">
         <template v-if="checking">正在檢查連線狀況…</template>
         <span v-else-if="statusError" class="error" role="alert">{{ statusError }}</span>
-        <template v-else-if="lastCheck">上次檢查 {{ checkedAtText(lastCheck) }}，每 {{ STATUS_REFRESH_MS / 1000 }} 秒自動更新。</template>
+        <template v-else-if="lastCheck">上次檢查 {{ checkedAtText(lastCheck) }}</template>
       </p>
+    </section>
+
+    <section class="group" aria-labelledby="frontends-title">
+      <h2 id="frontends-title" class="group-title">前端</h2>
+
+      <div class="card list frontends" :aria-busy="frontendsLoading">
+        <div v-if="frontendsLoading" class="row is-skeleton" aria-hidden="true">
+          <span class="row-main">
+            <span class="skeleton" style="width: 38%"></span>
+            <span class="skeleton" style="width: 62%; height: 0.75rem"></span>
+          </span>
+        </div>
+
+        <div v-else-if="frontendsError" class="row" role="alert">
+          <StatusMark tone="bad" />
+          <p class="row-main error">{{ frontendsError }}</p>
+        </div>
+
+        <div v-else-if="!frontends?.length" class="row">
+          <p class="row-main muted">還沒有前端連進來。</p>
+        </div>
+
+        <FrontendRow v-for="frontend in frontends" v-else :key="frontend.id" :frontend="frontend" />
+      </div>
     </section>
   </section>
 </template>
 
 <style scoped>
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.update {
+  gap: 0.5rem;
+}
+
 /* 最後一個元素：文字長短不影響任何東西，只預留一行高度避免載入時閃動 */
 .foot {
   min-height: 1.5em;

@@ -42,6 +42,7 @@ functions/
     backends/index.ts                 後端 CRUD：GET 列表、POST 新增
     backends/[name].ts                後端 CRUD：PUT 編輯、DELETE 刪除
     mcp.ts                            MCP 入口（POST /api/mcp），Cloudflare Access Service Token 驗證
+    frontends/index.ts                各前端最後使用時間
     initdb.ts
   services/
     mcpService.ts                     JSON-RPC 分派：tools/list、tools/call
@@ -75,6 +76,8 @@ src/                                   Vue 管理介面
 OAuth：`oauth_clients`、`oauth_pending`、`oauth_codes`、`oauth_access_tokens`、`oauth_refresh_tokens`。
 
 工具快取：`tool_cache`，每個後端一列（`backend_name`、`tools_json`、`fetched_at`）。
+
+前端使用時間：`client_usage`（`client_key`、`last_used_at`）。key 是 OAuth 的 `client_id` 或 `service:<common_name>`，`/mcp`、`/api/mcp` 驗證通過就更新。清單只列授權仍有效的 OAuth client 與用過的 Service Token。這張表缺少時會就地建立，既有部署不必重跑 `initdb`。
 
 後端：`backends`
 

@@ -49,3 +49,14 @@ export interface BackendChanges {
   token?: string
   enabled?: boolean
 }
+
+/** GET /api/frontends 裡的一筆：連進 gateway 的 AI 助理或腳本。 */
+export interface Frontend {
+  id: string
+  name: string
+  kind: 'oauth' | 'service_token'
+  /** 回呼網址的主機，或 Service Token 的 Client ID。 */
+  detail: string
+  /** Unix 秒；null 表示沒有紀錄。 */
+  last_used_at: number | null
+}

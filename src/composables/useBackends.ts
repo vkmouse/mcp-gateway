@@ -3,31 +3,24 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { createBackend, deleteBackend, fetchBackends, fetchBackendStatuses, updateBackend } from '../services/api'
 import type { BackendChanges, NewBackend } from '../types'
 import { errorText } from '../utils/approveMessages'
-
-/** 頁面開著時，多久自動重新檢查一次（毫秒）。分頁在背景時 vue-query 會暫停。 */
-export const STATUS_REFRESH_MS = 30_000
+import { MANUAL_QUERY } from './manualQuery'
 
 const BACKENDS_KEY = ['backends']
 const STATUS_KEY = ['backend-status']
 
 const text = (e: unknown) => (e ? errorText(e) : null)
 
-/** 後端清單與各後端的連線狀況（定時更新）。 */
+/** 後端清單與各後端的連線狀況（不自動更新）。 */
 export function useBackendList() {
-  const list = useQuery({ queryKey: BACKENDS_KEY, queryFn: fetchBackends, retry: false })
-  const status = useQuery({
-    queryKey: STATUS_KEY,
-    queryFn: fetchBackendStatuses,
-    refetchInterval: STATUS_REFRESH_MS,
-    // 狀況本身就是要看的結果，失敗直接顯示，不要默默重試
-    retry: false,
-  })
+  const list = useQuery({ queryKey: BACKENDS_KEY, queryFn: fetchBackends, ...MANUAL_QUERY })
+  const status = useQuery({ queryKey: STATUS_KEY, queryFn: fetchBackendStatuses, ...MANUAL_QUERY })
 
   return {
     backends: list.data,
     loading: list.isPending,
     loadError: computed(() => text(list.error.value)),
     reloadList: () => list.refetch(),
+    listFetching: list.isFetching,
     statuses: status.data,
     checking: status.isFetching,
     statusError: computed(() => text(status.error.value)),

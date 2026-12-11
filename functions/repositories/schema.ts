@@ -120,6 +120,23 @@ function dropToolCache(db: D1Database): D1PreparedStatement {
   return db.prepare('DROP TABLE IF EXISTS tool_cache')
 }
 
+/**
+ * 各前端最後一次使用時間。key 是 OAuth 的 client_id，或 `service:<common_name>`（Service Token）。
+ * 匯出給 clientUsageRepository：已上線的資料庫沒有這張表時就地補建，不必跑會清空資料的 initdb。
+ */
+export function createClientUsage(db: D1Database): D1PreparedStatement[] {
+  return [
+    db.prepare(`CREATE TABLE IF NOT EXISTS client_usage (
+      client_key   TEXT PRIMARY KEY,
+      last_used_at INTEGER NOT NULL
+    )`),
+  ]
+}
+
+function dropClientUsage(db: D1Database): D1PreparedStatement {
+  return db.prepare('DROP TABLE IF EXISTS client_usage')
+}
+
 /** 刪掉所有資料表再重建（資料全部清空）。batch 是交易式的，中途失敗會整批還原。 */
 export async function resetDatabase(db: D1Database): Promise<void> {
   await db.batch([
@@ -130,6 +147,7 @@ export async function resetDatabase(db: D1Database): Promise<void> {
     dropOauthRefreshTokens(db),
     dropToolCache(db),
     dropBackends(db),
+    dropClientUsage(db),
     ...createOauthClients(db),
     ...createOauthPending(db),
     ...createOauthCodes(db),
@@ -137,5 +155,6 @@ export async function resetDatabase(db: D1Database): Promise<void> {
     ...createOauthRefreshTokens(db),
     ...createBackends(db),
     ...createToolCache(db),
+    ...createClientUsage(db),
   ])
 }

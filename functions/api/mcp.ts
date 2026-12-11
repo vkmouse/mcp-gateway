@@ -1,3 +1,4 @@
+import * as frontendService from '../services/frontendService'
 import * as mcpService from '../services/mcpService'
 import { verifyAccessAssertion } from '../utils/access'
 import { loadConfig } from '../utils/config'
@@ -30,6 +31,7 @@ export const onRequest = route({
     const subject = assertion ? await verifyAccessAssertion(env, assertion) : null
     if (!subject) return jsonResponse({ error: 'unauthorized' }, 401)
 
+    await frontendService.recordServiceTokenUse(env.DB, subject)
     return mcpService.handleRequest(request, cfg, env.DB)
   },
 })

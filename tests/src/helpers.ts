@@ -49,14 +49,28 @@ export const STATUS_ONLINE = {
   checked_at: 1_796_644_800,
 }
 
+export const FRONTEND = {
+  id: 'client-1',
+  name: 'Claude',
+  kind: 'oauth',
+  detail: 'claude.ai',
+  last_used_at: 1_796_644_800,
+}
+
 /** 後端管理 API：清單與狀況各自指定回應；寫入類請求交給 write。 */
 export function backendApi(
-  opts: { backends?: () => Response; statuses?: () => Response | Promise<Response>; write?: () => Response } = {},
+  opts: {
+    backends?: () => Response
+    statuses?: () => Response | Promise<Response>
+    frontends?: () => Response
+    write?: () => Response
+  } = {},
 ) {
   return stubFetch((url, init) => {
     if (init?.method) return (opts.write ?? (() => json({})))()
     if (url === '/api/backends') return (opts.backends ?? (() => json({ backends: [BACKEND] })))()
     if (url === '/api/backends/status') return (opts.statuses ?? (() => json({ backends: [STATUS_ONLINE] })))()
+    if (url === '/api/frontends') return (opts.frontends ?? (() => json({ frontends: [FRONTEND] })))()
     throw new Error(`未預期的請求：${url}`)
   })
 }

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { enableAutoUnmount, flushPromises, type VueWrapper } from '@vue/test-utils'
 
-import { BACKEND, backendApi, json, openPage, STATUS_ONLINE } from '../helpers'
+import { BACKEND, backendApi, FRONTEND, json, openPage, STATUS_ONLINE } from '../helpers'
 
 enableAutoUnmount(afterEach)
 
@@ -109,14 +109,43 @@ describe('HomeView', () => {
     expect(wrapper.text()).toContain('還沒有後端。新增一個，AI 助理才有工具可用。')
   })
 
-  it('重新檢查：再查一次連線狀況', async () => {
-    const { wrapper, fetchMock } = await openSettled()
-    const statusCalls = () => fetchMock.mock.calls.filter(([url]) => url === '/api/backends/status').length
-    const before = statusCalls()
+  const callsTo = (fetchMock: ReturnType<typeof backendApi>, path: string) =>
+    fetchMock.mock.calls.filter(([url]) => url === path).length
+  const PATHS = ['/api/backends', '/api/backends/status', '/api/frontends']
 
-    await wrapper.find('button[aria-label="重新檢查"]').trigger('click')
+  it('前端清單：顯示名稱、來源與最後使用時間；沒有紀錄時照實說', async () => {
+    const { wrapper } = await openSettled({
+      frontends: () => json({ frontends: [FRONTEND, { ...FRONTEND, id: 'c2', name: 'ChatGPT', last_used_at: null }] }),
+    })
 
-    await vi.waitFor(() => expect(statusCalls()).toBe(before + 1))
+    const rows = wrapper.findAll('.frontends .row')
+    expect(rows[0]!.text()).toContain('Claude')
+    expect(rows[0]!.text()).toContain('claude.ai')
+    expect(rows[0]!.text()).toContain(new Date(FRONTEND.last_used_at * 1000).toLocaleString('zh-TW', { hour12: false }))
+    expect(rows[1]!.text()).toContain('尚無紀錄')
+  })
+
+  it('只有按「更新」才重抓：過了很久、回到分頁、重新連線、換頁回來都不會', async () => {
+    // 開畫面前就裝假時鐘，畫面掛載時若排了定時更新才攔得到
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { wrapper, router, fetchMock } = await openSettled()
+
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    window.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('focus'))
+    window.dispatchEvent(new Event('offline'))
+    window.dispatchEvent(new Event('online'))
+    await router.push('/backends/github')
+    await router.push('/')
+    await flushPromises()
+
+    for (const path of PATHS) expect(callsTo(fetchMock, path)).toBe(1)
+
+    await button(wrapper, '更新').trigger('click')
+    await vi.waitFor(() => {
+      for (const path of PATHS) expect(callsTo(fetchMock, path)).toBe(2)
+    })
+    vi.useRealTimers()
   })
 
   it('點一列進入該後端的內頁；「新增後端」進入新增頁', async () => {

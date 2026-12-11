@@ -54,6 +54,16 @@ describe('POST /mcp', () => {
       expect(res.headers.get('WWW-Authenticate')).toContain('invalid_token')
     })
 
+    it('有效 token 會記下這個前端的使用時間；無效的不記', async () => {
+      const count = () => db.prepare('SELECT COUNT(*) AS n FROM client_usage').first('n')
+
+      await call(mcp({ Authorization: 'Bearer garbage' }))
+      expect(await count()).toBe(0)
+
+      await call(authed())
+      expect(await count()).toBe(1)
+    })
+
     it('有效 token → 交給 MCP 協定處理', async () => {
       const res = await call(authed())
       expect(res.status).toBe(200)

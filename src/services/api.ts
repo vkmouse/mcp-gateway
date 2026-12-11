@@ -1,4 +1,4 @@
-import type { Backend, BackendChanges, BackendStatus, DecisionResult, NewBackend, PendingView } from '../types'
+import type { Backend, BackendChanges, BackendStatus, DecisionResult, Frontend, NewBackend, PendingView } from '../types'
 import { getAccessHeaders, refreshAccessToken } from './auth'
 
 /**
@@ -58,6 +58,12 @@ export async function fetchBackends(): Promise<Backend[]> {
   const res = await authorizedFetch('/api/backends')
   if (!res.ok) throw new Error(`無法讀取後端清單（${res.status}）`)
   return ((await res.json()) as { backends: Backend[] }).backends
+}
+
+export async function fetchFrontends(): Promise<Frontend[]> {
+  const res = await authorizedFetch('/api/frontends')
+  if (!res.ok) throw new Error(`無法讀取前端清單（${res.status}）`)
+  return ((await res.json()) as { frontends: Frontend[] }).frontends
 }
 
 /** 寫入類的呼叫：失敗時優先用伺服器給的中文說明。 */

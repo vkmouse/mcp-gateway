@@ -7,7 +7,7 @@ describe('databaseService.initialize', () => {
   it('在空的資料庫上建立所有資料表', async () => {
     const db = createFakeD1()
     await initialize(db)
-    expect(await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table'").first('n')).toBe(7)
+    expect(await db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table'").first('n')).toBe(8)
   })
 
   it('在已有資料的資料庫上會全部清空（OAuth 授權、後端設定與工具快取都沒了）', async () => {

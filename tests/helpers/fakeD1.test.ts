@@ -59,6 +59,7 @@ describe('fakeD1（測試用的假 D1）', () => {
       .all<{ name: string }>()
     expect(results.map((r) => r.name)).toEqual([
       'backends',
+      'client_usage',
       'oauth_access_tokens',
       'oauth_clients',
       'oauth_codes',
