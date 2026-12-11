@@ -79,6 +79,11 @@ async function write(path: string, method: 'POST' | 'PUT' | 'DELETE', body?: unk
 
 const backendPath = (name: string) => `/api/backends/${encodeURIComponent(name)}`
 
+const clientPath = (id: string) => `/api/clients/${encodeURIComponent(id)}`
+
+export const renameClient = (id: string, name: string) => write(clientPath(id), 'PUT', { client_name: name })
+export const unbindClient = (id: string) => write(clientPath(id), 'DELETE')
+
 export const createBackend = (input: NewBackend) => write('/api/backends', 'POST', input)
 export const updateBackend = (name: string, changes: BackendChanges) => write(backendPath(name), 'PUT', changes)
 export const deleteBackend = (name: string) => write(backendPath(name), 'DELETE')

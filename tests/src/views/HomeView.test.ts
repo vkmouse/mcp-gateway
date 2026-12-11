@@ -200,3 +200,110 @@ describe('HomeView', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('backend-new'))
   })
 })
+
+describe('HomeView：客戶端設定', () => {
+  const dialog = (w: VueWrapper) => w.find('dialog.client-dialog')
+  const confirmDialog = (w: VueWrapper) => w.find('dialog:not(.client-dialog)')
+  const isOpen = (d: ReturnType<typeof dialog>) => (d.element as HTMLDialogElement).open
+  const input = (w: VueWrapper) => dialog(w).find('input')
+  const save = (w: VueWrapper) => dialog(w).find('button[type="submit"]')
+
+  /** 開啟首頁並點客戶端那一列。寫入成功後清單改回 after。 */
+  async function openDialog(opts: { write?: () => Response; after?: unknown[] } = {}) {
+    let clients: unknown[] = [CLIENT]
+    const page = await openSettled({
+      clients: () => json({ clients }),
+      write: () => {
+        const res = opts.write?.() ?? json({})
+        if (res.ok && opts.after) clients = opts.after
+        return res
+      },
+    })
+    await page.wrapper.find('.clients button.row').trigger('click')
+    await flushPromises()
+    return page
+  }
+  const writes = (fetchMock: Awaited<ReturnType<typeof openDialog>>['fetchMock']) =>
+    fetchMock.mock.calls.filter(([, init]) => init?.method).map(([url, init]) => [String(url), init!.method, init!.body])
+
+  it('點整列開啟，帶入目前名稱與來源；沒改或空白不能儲存', async () => {
+    const { wrapper } = await openDialog()
+
+    expect(isOpen(dialog(wrapper))).toBe(true)
+    expect(input(wrapper).element.value).toBe('Claude')
+    expect(dialog(wrapper).text()).toContain('claude.ai')
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+    await input(wrapper).setValue('   ')
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+    await input(wrapper).setValue(' Claude ')
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+  })
+
+  it('改名成功：送出去掉前後空白的名稱，關閉對話框，清單顯示新名稱', async () => {
+    const { wrapper, fetchMock } = await openDialog({ after: [{ ...CLIENT, client_name: '工作用' }] })
+
+    await input(wrapper).setValue(' 工作用 ')
+    await dialog(wrapper).find('form').trigger('submit')
+    await flushPromises()
+
+    expect(writes(fetchMock)).toEqual([['/api/clients/client-1', 'PUT', JSON.stringify({ client_name: '工作用' })]])
+    await vi.waitFor(() => expect(isOpen(dialog(wrapper))).toBe(false))
+    expect(wrapper.find('.clients .row-title').text()).toBe('工作用')
+  })
+
+  it('改名失敗：顯示伺服器的說明，對話框不關', async () => {
+    const { wrapper } = await openDialog({ write: () => json({ message: '名稱最多 100 個字。' }, 400) })
+
+    await input(wrapper).setValue('x')
+    await dialog(wrapper).find('form').trigger('submit')
+    await flushPromises()
+
+    await vi.waitFor(() => expect(dialog(wrapper).find('[role="alert"]').text()).toBe('名稱最多 100 個字。'))
+    expect(isOpen(dialog(wrapper))).toBe(true)
+  })
+
+  it('取消與 Esc 都不送出任何請求', async () => {
+    const { wrapper, fetchMock } = await openDialog()
+
+    await button(wrapper, '取消').trigger('click')
+    expect(isOpen(dialog(wrapper))).toBe(false)
+
+    await wrapper.find('.clients button.row').trigger('click')
+    await flushPromises()
+    await dialog(wrapper).trigger('cancel')
+    await flushPromises()
+
+    expect(isOpen(dialog(wrapper))).toBe(false)
+    expect(writes(fetchMock)).toEqual([])
+  })
+
+  it('解除綁定要再確認；在確認框取消，只關確認框', async () => {
+    const { wrapper, fetchMock } = await openDialog()
+
+    await dialog(wrapper).find('.button-danger').trigger('click')
+    await flushPromises()
+    expect(isOpen(confirmDialog(wrapper))).toBe(true)
+    expect(confirmDialog(wrapper).text()).toContain('解除「Claude」的綁定？')
+
+    await confirmDialog(wrapper).find('button').trigger('click')
+    await flushPromises()
+
+    expect(isOpen(confirmDialog(wrapper))).toBe(false)
+    expect(isOpen(dialog(wrapper))).toBe(true)
+    expect(writes(fetchMock)).toEqual([])
+  })
+
+  it('確認解除綁定：兩個對話框都關閉，該列消失', async () => {
+    const { wrapper, fetchMock } = await openDialog({ after: [] })
+
+    await dialog(wrapper).find('.button-danger').trigger('click')
+    await flushPromises()
+    await confirmDialog(wrapper).find('.button-danger-solid').trigger('click')
+    await flushPromises()
+
+    expect(writes(fetchMock)).toEqual([['/api/clients/client-1', 'DELETE', undefined]])
+    await vi.waitFor(() => expect(isOpen(dialog(wrapper))).toBe(false))
+    expect(isOpen(confirmDialog(wrapper))).toBe(false)
+    expect(wrapper.find('.clients button.row').exists()).toBe(false)
+  })
+})

@@ -140,15 +140,4 @@ const confirmRemove = () => remove.mutate(props.name, { onSuccess: home })
 .checked {
   min-height: 1.5em;
 }
-
-/* 危險操作自成一區，用分隔線與上面的設定隔開 */
-.danger-zone {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--line);
-}
 </style>

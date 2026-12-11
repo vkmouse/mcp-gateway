@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import BackendRow from '../components/BackendRow.vue'
+import ClientDialog from '../components/ClientDialog.vue'
 import ClientRow from '../components/ClientRow.vue'
 import EndpointCopy from '../components/EndpointCopy.vue'
 import StatusMark from '../components/StatusMark.vue'
 import { useBackendList } from '../composables/useBackends'
 import { useClientList } from '../composables/useClients'
+import type { Client } from '../types'
 import { latestCheck } from '../utils/backendMessages'
 import { checkedAtText } from '../utils/format'
 
@@ -13,6 +15,9 @@ const endpoint = `${window.location.origin}/mcp`
 
 const { backends, loading, loadError, statuses, checking, statusError } = useBackendList()
 const { clients, loading: clientsLoading, loadError: clientsError } = useClientList()
+
+/** 正在設定的客戶端；存的是打開當下那一筆，解除綁定後清單少了它，對話框也不會先空掉。 */
+const editing = ref<Client>()
 
 const onlineCount = computed(() => (statusError.value ? null : (statuses.value?.filter((s) => s.state === 'online').length ?? null)))
 const lastCheck = computed(() => latestCheck(statuses.value))
@@ -96,11 +101,13 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
           <p class="row-main row-wide muted">還沒有客戶端完成授權。在客戶端新增 connector 並核准後，會出現在這裡。</p>
         </div>
 
-        <ClientRow v-for="client in clients" v-else :key="client.client_id" :client="client" />
+        <ClientRow v-for="client in clients" v-else :key="client.client_id" :client="client" @select="editing = client" />
       </div>
 
       <p class="hint">換發 token 的時間，可以用來推估最近一次使用。</p>
     </section>
+
+    <ClientDialog :client="editing" @close="editing = undefined" />
   </section>
 </template>
 

@@ -5,10 +5,11 @@ import { hostOf, shortDateTime } from '../utils/format'
 import AppIcon from './AppIcon.vue'
 
 defineProps<{ client: Client }>()
+defineEmits<{ select: [] }>()
 </script>
 
 <template>
-  <div class="row">
+  <button type="button" class="row" aria-haspopup="dialog" @click="$emit('select')">
     <AppIcon name="client" />
     <span class="row-main">
       <strong class="row-title">{{ client.client_name }}</strong>
@@ -18,6 +19,6 @@ defineProps<{ client: Client }>()
       <span class="row-label">{{ shortDateTime(client.last_issued_at) }}</span>
       <span class="row-meta">最後換發</span>
     </span>
-    <span></span>
-  </div>
+    <AppIcon name="chevron-right" />
+  </button>
 </template>

@@ -140,10 +140,12 @@ createServer(async (req, res) => {
   const file = normalize(join(ROOT, pathname === '/' ? 'index.html' : pathname))
   if (!file.startsWith(ROOT)) return send(res, 403, { error: 'forbidden' })
   try {
+    // 先讀檔再送標頭：讀失敗（例如 /backends/github 不是檔案）才能改送 index.html
+    const body = await readFile(file)
     res.writeHead(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream' })
-    res.end(await readFile(file))
+    res.end(body)
   } catch {
-    // 單頁應用：找不到的路徑都交給 index.html，由前端路由處理
+    // 單頁應用：找不到的路徑都交給 index.html，由管理介面的路由處理
     res.writeHead(200, { 'Content-Type': TYPES['.html'] })
     res.end(await readFile(join(ROOT, 'index.html')))
   }
