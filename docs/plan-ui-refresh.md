@@ -251,11 +251,11 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 
 每一步結束都跑 `npx vitest run` 與 `npm run type-check`，全過再進下一步。
 
-- [ ] **0. 準備**：安裝截圖工具（`npx playwright install chromium`，若網路不允許就跳過，改由使用者截圖），用 `npm run dev:full` 加 `npm run mock-backend` 截下首頁、後端內頁、新增頁、核准頁的現況，存到 `/tmp/ui-before/`（不進版控）。
-- [ ] **1. 後端改名**：`functions/api/frontends/` → `functions/api/clients/`（回應鍵 `clients`）；`listFrontends` → `listClients`；`tests/functions/services/oauthFrontends.test.ts` → `oauthClients.test.ts`；`functions/` 裡「前端」「AI 助理」的註解依 2.1 改寫。
-- [ ] **2. 管理介面改名**：`Frontend` 型別 → `Client`；`fetchFrontends` → `fetchClients`；`useFrontends.ts` → `useClients.ts`（`useClientList`）；`FrontendRow.vue` → `ClientRow.vue`；測試 `FRONTEND` → `CLIENT`、`/api/frontends` → `/api/clients`；`useBackends.ts` 的 `client` → `queryClient`；介面文字裡的 `client` 與「AI 助理」改「客戶端」。
-- [ ] **3. 移除手動更新**：依 2.3。改寫 `HomeView.test.ts` 的「只有按更新才重抓」為「載入後不會自動重抓（過了很久、回到分頁、重新連線、換頁回來）」，並刪掉按更新的部分。
-- [ ] **4. 工具清單 API**：依 2.2，含 service、route、測試（新鮮快取、過期重抓成功、重抓失敗回 stale、從沒抓過、後端不存在 404、停用仍回快取）。
+- [x] **0. 準備**：安裝截圖工具（`npx playwright install chromium`，若網路不允許就跳過，改由使用者截圖），用 `npm run dev:full` 加 `npm run mock-backend` 截下首頁、後端內頁、新增頁、核准頁的現況，存到 `/tmp/ui-before/`（不進版控）。
+- [x] **1. 後端改名**：`functions/api/frontends/` → `functions/api/clients/`（回應鍵 `clients`）；`listFrontends` → `listClients`；`tests/functions/services/oauthFrontends.test.ts` → `oauthClients.test.ts`；`functions/` 裡「前端」「AI 助理」的註解依 2.1 改寫。
+- [x] **2. 管理介面改名**：`Frontend` 型別 → `Client`；`fetchFrontends` → `fetchClients`；`useFrontends.ts` → `useClients.ts`（`useClientList`）；`FrontendRow.vue` → `ClientRow.vue`；測試 `FRONTEND` → `CLIENT`、`/api/frontends` → `/api/clients`；`useBackends.ts` 的 `client` → `queryClient`；介面文字裡的 `client` 與「AI 助理」改「客戶端」。
+- [x] **3. 移除手動更新**：依 2.3。改寫 `HomeView.test.ts` 的「只有按更新才重抓」為「載入後不會自動重抓（過了很久、回到分頁、重新連線、換頁回來）」，並刪掉按更新的部分。
+- [x] **4. 工具清單 API**：依 2.2，含 service、route、測試（新鮮快取、過期重抓成功、重抓失敗回 stale、從沒抓過、後端不存在 404、停用仍回快取）。
 - [ ] **5. 色票、Logo、favicon**：依 2.4、2.5 改 `style.css` 的 token、新增 `BrandMark.vue`、`favicon.svg`，更新 `App.vue` 與 `App.test.ts`。
 - [ ] **6. 清單與首頁版面**：依 2.6 改 `.row` grid、客戶端列、`.group-head`、返回連結；新增 `EndpointCopy.vue` 取代 `CopyField.vue`（刪除舊檔）；首頁移除 `ConnectionPath`；新增 `.visually-hidden`、`.button-compact`、`AppIcon` 的 `client`、`copy`、`check` 圖示。
 - [ ] **7. 後端內頁工具區塊**：`useBackendTools`、工具清單各狀態、篩選框；新增 `tests/src/views/BackendView.test.ts` 的對應案例（列出帶前綴的名稱、說明、空／未取得／stale／停用）。
@@ -277,4 +277,9 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 
 | 日期 | 步驟 | 說明 | commit |
 |---|---|---|---|
-| 2026-12-11 | 計畫 | 寫好本計畫，尚未改程式 | — |
+| 2026-12-11 | 計畫 | 寫好本計畫，尚未改程式 | 0cfba64 |
+| 2026-12-11 | 0 | Playwright 1.49.1 裝在 /tmp/shot（chromium 手動下載解壓、`sudo playwright install-deps`）；截圖腳本 /tmp/shot/shot.mjs 用假 cookie 與攔截 /api/auth/login 繞過登入，/api/clients 用假資料；現況截圖在 /tmp/ui-before/ | — |
+| 2026-12-11 | 1 | /api/frontends → /api/clients | 943fd16 |
+| 2026-12-11 | 2 | 管理介面改名，介面文字 client、AI 助理 → 客戶端 | 8d00985 |
+| 2026-12-11 | 3 | 移除更新按鈕；manualQuery → queryDefaults（LOAD_ONCE）；清單讀取失敗改提示重新整理 | adddc4b |
+| 2026-12-11 | 4 | GET /api/backends/<name>/tools；wrangler pages dev 實測路由與 [name].ts 不衝突 | e208b08 |
