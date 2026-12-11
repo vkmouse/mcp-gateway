@@ -124,8 +124,10 @@ const statusOf = (name: string) => statuses.value?.find((s) => s.name === name)
           <p class="row-main muted">還沒有前端連進來。</p>
         </div>
 
-        <FrontendRow v-for="frontend in frontends" v-else :key="frontend.id" :frontend="frontend" />
+        <FrontendRow v-for="frontend in frontends" v-else :key="frontend.client_id" :frontend="frontend" />
       </div>
+
+      <p class="hint">時間是客戶端最後一次換發 token 的時間，只能大概看出何時用過。</p>
     </section>
   </section>
 </template>

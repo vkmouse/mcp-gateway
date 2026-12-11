@@ -51,6 +51,27 @@ export async function deleteReclaimableOAuthClients(
     .run()
 }
 
+export interface ActiveOAuthClientRow extends OAuthClientRow {
+  /** 最後一次換發 token 的時間，Unix 時間戳，單位：秒。 */
+  last_issued_at: number
+}
+
+/** 還有有效 refresh token 的 client，最近換發的排前面。 */
+export async function listActiveOAuthClients(db: D1Database, now: number): Promise<ActiveOAuthClientRow[]> {
+  const { results } = await db
+    .prepare(
+      `SELECT c.client_id, c.client_name, c.redirect_uris, c.created_at, MAX(r.created_at) AS last_issued_at
+         FROM oauth_clients c
+         JOIN oauth_refresh_tokens r ON r.client_id = c.client_id
+        WHERE r.idle_expires > ? AND r.abs_expires > ?
+        GROUP BY c.client_id
+        ORDER BY last_issued_at DESC, c.client_name`,
+    )
+    .bind(now, now)
+    .all<ActiveOAuthClientRow>()
+  return results
+}
+
 export async function insertOAuthClient(
   db: D1Database,
   input: InsertOAuthClientInput,

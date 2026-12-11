@@ -72,7 +72,7 @@ export function checkedAtText(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toLocaleTimeString('zh-TW', { hour12: false })
 }
 
-/** 最後使用時間（Unix 秒）轉成當地日期時間；沒有紀錄時照實說。 */
-export function lastUsedText(unixSeconds: number | null): string {
-  return unixSeconds === null ? '尚無紀錄' : new Date(unixSeconds * 1000).toLocaleString('zh-TW', { hour12: false })
+/** Unix 秒轉成當地日期時間。 */
+export function dateTimeText(unixSeconds: number): string {
+  return new Date(unixSeconds * 1000).toLocaleString('zh-TW', { hour12: false })
 }

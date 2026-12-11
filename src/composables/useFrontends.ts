@@ -4,7 +4,7 @@ import { fetchFrontends } from '../services/api'
 import { errorText } from '../utils/approveMessages'
 import { MANUAL_QUERY } from './manualQuery'
 
-/** 連進 gateway 的前端與最後使用時間。 */
+/** 授權中的前端與最後一次換發 token 的時間。 */
 export function useFrontendList() {
   const list = useQuery({ queryKey: ['frontends'], queryFn: fetchFrontends, ...MANUAL_QUERY })
 

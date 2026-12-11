@@ -113,16 +113,14 @@ describe('HomeView', () => {
     fetchMock.mock.calls.filter(([url]) => url === path).length
   const PATHS = ['/api/backends', '/api/backends/status', '/api/frontends']
 
-  it('前端清單：顯示名稱、來源與最後使用時間；沒有紀錄時照實說', async () => {
-    const { wrapper } = await openSettled({
-      frontends: () => json({ frontends: [FRONTEND, { ...FRONTEND, id: 'c2', name: 'ChatGPT', last_used_at: null }] }),
-    })
+  it('前端清單：顯示名稱、回呼主機與最後換發時間', async () => {
+    const { wrapper } = await openSettled()
 
-    const rows = wrapper.findAll('.frontends .row')
-    expect(rows[0]!.text()).toContain('Claude')
-    expect(rows[0]!.text()).toContain('claude.ai')
-    expect(rows[0]!.text()).toContain(new Date(FRONTEND.last_used_at * 1000).toLocaleString('zh-TW', { hour12: false }))
-    expect(rows[1]!.text()).toContain('尚無紀錄')
+    const row = wrapper.find('.frontends .row')
+    expect(row.text()).toContain('Claude')
+    expect(row.text()).toContain('claude.ai')
+    expect(row.text()).toContain('最後換發')
+    expect(row.text()).toContain(new Date(FRONTEND.last_issued_at * 1000).toLocaleString('zh-TW', { hour12: false }))
   })
 
   it('只有按「更新」才重抓：過了很久、回到分頁、重新連線、換頁回來都不會', async () => {

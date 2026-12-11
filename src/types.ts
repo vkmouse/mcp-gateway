@@ -50,13 +50,11 @@ export interface BackendChanges {
   enabled?: boolean
 }
 
-/** GET /api/frontends 裡的一筆：連進 gateway 的 AI 助理或腳本。 */
+/** GET /api/frontends 裡的一筆：授權中的 AI 助理。 */
 export interface Frontend {
-  id: string
-  name: string
-  kind: 'oauth' | 'service_token'
-  /** 回呼網址的主機，或 Service Token 的 Client ID。 */
-  detail: string
-  /** Unix 秒；null 表示沒有紀錄。 */
-  last_used_at: number | null
+  client_id: string
+  client_name: string
+  redirect_uri: string
+  /** 最後一次換發 token 的時間（Unix 秒）。 */
+  last_issued_at: number
 }

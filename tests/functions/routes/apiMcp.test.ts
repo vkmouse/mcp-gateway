@@ -39,13 +39,6 @@ describe('POST /api/mcp（Cloudflare Access Service Token，不走 OAuth）', ()
       expect(await res.json()).toMatchObject({ id: 1, result: { supportedVersions: ['2026-07-28'] } })
     })
 
-    it('通過驗證會記下 Service Token 的使用時間', async () => {
-      await call(await authed())
-
-      const row = await db.prepare('SELECT client_key FROM client_usage').first<{ client_key: string }>()
-      expect(row?.client_key).toMatch(/^service:./)
-    })
-
     it('沒有 Cf-Access-Jwt-Assertion → 401，而且不帶 WWW-Authenticate（沒有 OAuth 可引導）', async () => {
       const res = await call(mcp())
 

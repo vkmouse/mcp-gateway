@@ -28,6 +28,17 @@ export async function getClient(db: D1Database, clientId: string): Promise<Clien
   return row ? toRecord(row) : null
 }
 
+/** 管理介面的「前端」清單：目前授權仍有效的 client。 */
+export async function listFrontends(db: D1Database) {
+  const rows = await oauthClientRepository.listActiveOAuthClients(db, now())
+  return rows.map((row) => ({
+    client_id: row.client_id,
+    client_name: row.client_name,
+    redirect_uri: toRecord(row).redirect_uris[0] ?? '',
+    last_issued_at: row.last_issued_at,
+  }))
+}
+
 /** 動態註冊（RFC 7591）。 */
 export async function registerClient(
   db: D1Database,

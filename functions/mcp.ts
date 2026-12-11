@@ -1,4 +1,3 @@
-import * as frontendService from './services/frontendService'
 import * as mcpService from './services/mcpService'
 import * as oauthTokenService from './services/oauthTokenService'
 import { loadConfig } from './utils/config'
@@ -34,7 +33,6 @@ export const onRequest = route({
       return unauthorized(cfg.issuer, token !== null)
     }
 
-    await frontendService.recordOAuthUse(env.DB, token)
     return mcpService.handleRequest(request, cfg, env.DB)
   },
 })

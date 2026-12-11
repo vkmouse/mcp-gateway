@@ -17,10 +17,9 @@ describe('resetDatabase', () => {
     db = await createTestDb()
   })
 
-  it('建出全部 8 張資料表', async () => {
+  it('建出全部 7 張資料表', async () => {
     expect(await names(db, 'table')).toEqual([
       'backends',
-      'client_usage',
       'oauth_access_tokens',
       'oauth_clients',
       'oauth_codes',
@@ -37,7 +36,7 @@ describe('resetDatabase', () => {
   it('可以在空的資料庫上執行（第一次初始化）', async () => {
     const empty = createFakeD1()
     await resetDatabase(empty)
-    expect(await names(empty, 'table')).toHaveLength(8)
+    expect(await names(empty, 'table')).toHaveLength(7)
   })
 
   it('重複執行會把所有資料清空', async () => {
