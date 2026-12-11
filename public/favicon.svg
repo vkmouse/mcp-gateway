@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none" stroke="#0B6E69" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+  <style>@media (prefers-color-scheme: dark) { svg { stroke: #5FD3C7 } circle.on { fill: #5FD3C7 } }</style>
+  <circle class="on" cx="6" cy="16" r="3.5" fill="#0B6E69" stroke="none" />
+  <path d="M9.5 16H14" />
+  <path d="M14 16C19 16 19 7 23 7" />
+  <path d="M14 16H23" />
+  <path d="M14 16C19 16 19 25 23 25" />
+  <circle cx="26" cy="7" r="3" />
+  <circle cx="26" cy="16" r="3" />
+  <circle cx="26" cy="25" r="3" />
+</svg>

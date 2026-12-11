@@ -1,12 +1,13 @@
 /* 不使用外部字型與資源：public/_headers 的 CSP 不允許。 */
 :root {
   color-scheme: light dark;
-  --bg: #eef1f4;
+  --bg: #f2f4f5;
   --card: #ffffff;
-  --ink: #17212b;
-  --muted: #4d5b69;
-  --line: #d5dce3;
-  --accent: #1f4fd1;
+  --ink: #172026;
+  --muted: #51606b;
+  --line: #d6dde1;
+  /* 深青綠：和「接通」的狀態記號同一個顏色 */
+  --accent: #0b6e69;
   --on-accent: #ffffff;
   --warn: #8a5300;
   --bad: #b3261e;
@@ -22,13 +23,13 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #121a23;
-    --card: #1b2531;
-    --ink: #e8eef4;
-    --muted: #9fb0c0;
-    --line: #2e3c4c;
-    --accent: #8fadff;
-    --on-accent: #0e1a33;
+    --bg: #10181d;
+    --card: #18232a;
+    --ink: #e6eef0;
+    --muted: #9aabb3;
+    --line: #2a3940;
+    --accent: #5fd3c7;
+    --on-accent: #062b29;
     --warn: #f0b45a;
     --bad: #ff9b91;
     --on-bad: #3a0b07;
@@ -51,14 +52,16 @@ body {
 
 h1 {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
+  font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 h2 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1rem;
+  font-weight: 650;
   line-height: 1.4;
 }
 
