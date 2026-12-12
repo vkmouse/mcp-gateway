@@ -43,14 +43,12 @@ export function statusView(status: BackendStatus | undefined, unknown: boolean):
   return backendText(status.state)
 }
 
-/** 內頁狀況卡的說明：取得失敗時顯示原因，連線正常時給回應時間，其餘依狀態給建議。 */
+/** 內頁狀況卡的說明：取得失敗時顯示原因，連線正常時給回應時間（工具數在工具區塊），其餘依狀態給建議。 */
 export function statusDetail(status: BackendStatus | undefined, statusError: string | null): string {
   if (statusError) return statusError
   if (!status) return '正在檢查連線狀況…'
   if (status.state !== 'online') return backendText(status.state).hint
-  return status.tool_count === null
-    ? `回應 ${status.latency_ms} ms。`
-    : `回應 ${status.latency_ms} ms，${status.tool_count} 個工具。`
+  return `回應 ${status.latency_ms} ms`
 }
 
 /** 一批狀況裡最近的檢查時間（Unix 秒）；還沒有結果是 null。 */

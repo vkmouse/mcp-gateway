@@ -49,6 +49,16 @@ export const STATUS_ONLINE = {
   checked_at: 1_796_644_800,
 }
 
+export const TOOL_LIST = {
+  tools: [
+    { name: 'create_issue', title: 'Create issue', description: 'Create a new issue.' },
+    { name: 'list_issues', description: 'List issues.' },
+    { name: 'get_user' },
+  ],
+  fetched_at: 1_796_644_800,
+  stale: false,
+}
+
 export const CLIENT = {
   client_id: 'client-1',
   client_name: 'Claude',
@@ -62,6 +72,7 @@ export function backendApi(
     backends?: () => Response
     statuses?: () => Response | Promise<Response>
     clients?: () => Response
+    tools?: () => Response | Promise<Response>
     write?: () => Response
   } = {},
 ) {
@@ -69,6 +80,7 @@ export function backendApi(
     if (init?.method) return (opts.write ?? (() => json({})))()
     if (url === '/api/backends') return (opts.backends ?? (() => json({ backends: [BACKEND] })))()
     if (url === '/api/backends/status') return (opts.statuses ?? (() => json({ backends: [STATUS_ONLINE] })))()
+    if (url.endsWith('/tools')) return (opts.tools ?? (() => json(TOOL_LIST)))()
     if (url === '/api/clients') return (opts.clients ?? (() => json({ clients: [CLIENT] })))()
     throw new Error(`未預期的請求：${url}`)
   })

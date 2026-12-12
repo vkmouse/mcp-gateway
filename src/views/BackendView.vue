@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import AppIcon from '../components/AppIcon.vue'
 import BackendForm from '../components/BackendForm.vue'
+import BackendTools from '../components/BackendTools.vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import StatusMark from '../components/StatusMark.vue'
 import { useBackends } from '../composables/useBackends'
@@ -61,7 +62,7 @@ const confirmRemove = () => remove.mutate(props.name, { onSuccess: home })
     <template v-else>
       <div class="intro">
         <h1>{{ backend.name }}</h1>
-        <p class="muted">客戶端看到的工具名稱會以 <code>{{ backend.name }}__</code> 開頭。</p>
+        <p class="backend-url">{{ backend.url }}</p>
       </div>
 
       <div class="card">
@@ -70,13 +71,15 @@ const confirmRemove = () => remove.mutate(props.name, { onSuccess: home })
             <StatusMark :tone="view.tone" />{{ view.label }}
           </span>
           <button type="button" class="button" :disabled="toggle.isPending.value" @click="toggle.mutate({ name, enabled: !backend.enabled })">
-            {{ backend.enabled ? '停用' : '啟用' }}
+            {{ backend.enabled ? '停用後端' : '啟用後端' }}
           </button>
         </div>
         <!-- 說明與時間先預留位置，狀況回來時這張卡片不會變高 -->
         <p class="detail" :class="{ error: toggleError }">{{ toggleError ?? statusDetail(status, statusError) }}</p>
         <p class="hint checked">{{ status && !statusError ? `上次檢查 ${checkedAtText(status.checked_at)}` : '' }}</p>
       </div>
+
+      <BackendTools :name="backend.name" :enabled="backend.enabled" />
 
       <BackendForm
         title="連線設定"
@@ -112,6 +115,14 @@ const confirmRemove = () => remove.mutate(props.name, { onSuccess: home })
 </template>
 
 <style scoped>
+.backend-url {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
 .status-head {
   display: flex;
   align-items: center;

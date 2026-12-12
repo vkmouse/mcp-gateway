@@ -1,4 +1,4 @@
-import type { Backend, BackendChanges, BackendStatus, DecisionResult, Client, NewBackend, PendingView } from '../types'
+import type { Backend, BackendChanges, BackendStatus, BackendToolList, DecisionResult, Client, NewBackend, PendingView } from '../types'
 import { getAccessHeaders, refreshAccessToken } from './auth'
 
 /**
@@ -58,6 +58,12 @@ export async function fetchBackends(): Promise<Backend[]> {
   const res = await authorizedFetch('/api/backends')
   if (!res.ok) throw new Error(`無法讀取後端清單（${res.status}）`)
   return ((await res.json()) as { backends: Backend[] }).backends
+}
+
+export async function fetchBackendTools(name: string): Promise<BackendToolList> {
+  const res = await authorizedFetch(`${backendPath(name)}/tools`)
+  if (!res.ok) throw new Error(`無法讀取工具清單（${res.status}）`)
+  return res.json()
 }
 
 export async function fetchClients(): Promise<Client[]> {

@@ -58,3 +58,19 @@ export interface Client {
   /** 最後一次換發 token 的時間（Unix 秒）。 */
   last_issued_at: number
 }
+
+/** GET /api/backends/<name>/tools 裡的一個工具；名稱是後端原始名稱，不含前綴。 */
+export interface BackendTool {
+  name: string
+  title?: string
+  description?: string
+}
+
+/** GET /api/backends/<name>/tools 的回應。 */
+export interface BackendToolList {
+  tools: BackendTool[]
+  /** 這份清單向後端取得的時間（Unix 秒）；從沒取得過為 null。 */
+  fetched_at: number | null
+  /** 這次重抓失敗，回的是舊快取。 */
+  stale: boolean
+}
