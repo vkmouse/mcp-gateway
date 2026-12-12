@@ -337,4 +337,4 @@ https://adapter.example.com/mcp/github        ← 等寬、muted
 | 2026-12-11 | 6 | 清單四欄 grid、`EndpointCopy.vue`、首頁移除連線路徑圖、短時間格式 `utils/format.ts`；browser 工具確認對齊與複製回饋（「已複製」1.6 秒後恢復，截圖要緊接著點擊）。首頁相關文案已先改，步驟 10 剩其他頁面 | 44b38b3 |
 | 2026-12-11 | 7 | `PUT` / `DELETE /api/clients/<client_id>`。改名只接受清單上（授權仍有效）的客戶端，其餘 404；解除綁定以註冊資料是否存在判斷，重複呼叫回 200。已知邊界：解除的瞬間若剛好有一個換發請求進行到一半，仍可能寫入新 token（毫秒級，再按一次即可） | ff7f739 |
 | 2026-12-11 | 8 | `ClientDialog.vue`（改名、解除綁定確認）、`useClientActions`、`useModalDialog`（兩個對話框共用開關與 Esc 規則）、`ClientRow` 改成按鈕；`HomeView.test.ts` 補案例。交接時補記：browser 工具截圖是否做過沒有紀錄，留到步驟 12 一併確認 | 8f7b442 |
-| 2026-12-12 | 9 | `BackendTools.vue`、`useBackendTools`、`fetchBackendTools`。提前改了和工具區塊直接相關的字：狀態卡「回應 42 ms」、內頁改顯示後端網址、按鈕「停用後端／啟用後端」。編輯網址或 token 後重查工具清單，只停用／啟用不重查，刪除後直接丟掉該後端的查詢。沒有 description 時用 title 當說明。browser 工具確認過一般、已停用、stale、篩選 | PLACEHOLDER |
+| 2026-12-12 | 9 | `BackendTools.vue`、`useBackendTools`、`fetchBackendTools`。提前改了和工具區塊直接相關的字：狀態卡「回應 42 ms」、內頁改顯示後端網址、按鈕「停用後端／啟用後端」。編輯網址或 token 後重查工具清單，只停用／啟用不重查，刪除後直接丟掉該後端的查詢。沒有 description 時用 title 當說明。browser 工具確認過一般、已停用、stale、篩選 | 9aed6b9 |
