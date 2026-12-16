@@ -26,6 +26,7 @@ export const LOOPBACK_HOSTNAMES: readonly string[] = ['localhost', '127.0.0.1', 
 
 /** 允許註冊的 redirect_uri（完全比對）；另外允許 loopback。 */
 export const ALLOWED_REDIRECTS: readonly string[] = [
+  'https://agent.meta.ai/api/hatch/oauth/callback',
   'https://chatgpt.com/connector_platform_oauth_redirect',
   'https://claude.ai/api/mcp/auth_callback',
   'https://claude.com/api/mcp/auth_callback',

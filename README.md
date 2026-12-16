@@ -19,7 +19,7 @@ AI 助理 ──> mcp-gateway ──> 後端（http MCP server，或 mcp-adapter
 | `/api/mcp` | 自己的腳本呼叫 | Cloudflare Access Service Token |
 | `/` | 管理介面 | Service Token 登入 |
 
-OAuth 的 `redirect_uri` 只允許 claude.ai、claude.com、chatgpt.com 的固定回呼網址，以及本機 loopback
+OAuth 的 `redirect_uri` 只允許 claude.ai、claude.com、chatgpt.com、agent.meta.ai 的固定回呼網址，以及本機 loopback
 （清單在 `functions/utils/constants.ts`）。
 
 ## 部署

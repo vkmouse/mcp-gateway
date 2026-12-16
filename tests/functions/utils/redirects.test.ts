@@ -4,6 +4,7 @@ import { isLoopbackRedirect, redirectAllowed } from '@functions/utils/redirects'
 
 describe('redirectAllowed', () => {
   it.each([
+    'https://agent.meta.ai/api/hatch/oauth/callback',
     'https://chatgpt.com/connector_platform_oauth_redirect',
     'https://claude.ai/api/mcp/auth_callback',
     'https://claude.com/api/mcp/auth_callback',
